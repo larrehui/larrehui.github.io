@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>country guesser</title>
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --panel: #111622;
+      --card: #1a2234;
+      --border: #2a3652;
+      --text: #f1f5f9;
+      --muted: #64748b;
+      --accent: #38bdf8;
+      --correct: #22c55e;
+      --close: #f59e0b;
+      --wrong: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 20px;
+      gap: 18px;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 1000px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .back-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: color 0.15s;
+    }
+
+    .back-link:hover {
+      color: var(--text);
+    }
+
+    .score-board {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px 18px;
+      border-radius: 999px;
+    }
+
+    .score-record {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .score-correct { color: var(--correct); }
+    .score-close { color: var(--close); }
+    .score-wrong { color: var(--wrong); }
+    .score-sep { color: var(--muted); font-weight: 400; }
+
+    .score-points {
+      color: var(--muted);
+      font-size: 0.85rem;
+      border-left: 1px solid var(--border);
+      padding-left: 12px;
+    }
+
+    .score-points strong {
+      color: var(--accent);
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 1000px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .prompt-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .prompt-label {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+
+    .country-name {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .next-btn {
+      background: var(--accent);
+      color: #0a0d14;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: none;
+      white-space: nowrap;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .next-btn.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .next-btn:hover {
+      transform: translateY(-1px);
+      opacity: 0.92;
+    }
+
+    .map-stage {
+      width: 100%;
+      aspect-ratio: 2 / 1;
+      background: radial-gradient(circle at center, #131c2e 0%, #0b101a 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      user-select: none;
+    }
+
+    svg.answered {
+      cursor: default;
+    }
+
+    .world-country {
+      fill: #1e293b;
+      stroke: #334155;
+      stroke-width: 0.6px;
+      vector-effect: non-scaling-stroke;
+      transition: fill 0.2s ease;
+    }
+
+    .world-country:hover {
+      fill: #263449;
+    }
+
+    svg.answered .world-country:hover {
+      fill: #1e293b;
+    }
+
+    .world-country.reveal-correct {
+      fill: var(--correct);
+      stroke: #dcfce7;
+      stroke-width: 1.4px;
+    }
+
+    .world-country.reveal-close {
+      fill: var(--close);
+      stroke: #fef3c7;
+      stroke-width: 1.4px;
+    }
+
+    .world-country.reveal-wrong {
+      fill: var(--wrong);
+      stroke: #fee2e2;
+      stroke-width: 1.4px;
+    }
+
+    .guess-line {
+      stroke: #f8fafc;
+      stroke-width: 1.8px;
+      stroke-dasharray: 5 4;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .guess-pin {
+      fill: #f8fafc;
+      stroke: #0a0d14;
+      stroke-width: 2px;
+      pointer-events: none;
+    }
+
+    .target-pin {
+      fill: var(--accent);
+      stroke: #0a0d14;
+      stroke-width: 2px;
+      pointer-events: none;
+    }
+
+    .status-bar {
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 4px;
+    }
+
+    .feedback {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .feedback.correct { color: var(--correct); }
+    .feedback.close { color: var(--close); }
+    .feedback.wrong { color: var(--wrong); }
+
+    .legend {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .loader {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="index.html" class="back-link">&larr; back</a>
+    <div class="score-board" aria-label="Cumulative Score (Correct-Close-Wrong)">
+      <span class="score-record" title="Correct - Close - Wrong">
+        <span class="score-correct" id="correctCount">0</span>
+        <span class="score-sep">-</span>
+        <span class="score-close" id="closeCount">0</span>
+        <span class="score-sep">-</span>
+        <span class="score-wrong" id="wrongCount">0</span>
+      </span>
+      <span class="score-points">Points: <strong id="pointsCount">0</strong></span>
+    </div>
+  </div>
+
+  <div class="game-container">
+    <div class="prompt-bar">
+      <div>
+        <div class="prompt-label">Click on the map where this country is located:</div>
+        <div class="country-name" id="countryName">Loading...</div>
+      </div>
+      <button class="next-btn" id="nextBtn" type="button">Next Country &rarr;</button>
+    </div>
+
+    <div class="map-stage">
+      <div class="loader" id="loader">Loading world map...</div>
+      <svg id="mapSvg" viewBox="0 0 1000 500" style="display:none;" aria-label="World Map">
+        <g id="countriesLayer"></g>
+        <g id="overlayLayer"></g>
+      </svg>
+    </div>
+
+    <div class="status-bar">
+      <div class="feedback" id="feedbackText">Click anywhere on the map to make your guess.</div>
+      <div class="legend">&le; 500 mi: Correct (1) &bull; &le; 850 mi: Close (0.5) &bull; &gt; 850 mi: Wrong (0)</div>
+    </div>
+  </div>
+
+  <script>
+    const DISPLAY_NAMES = {
+      'USA': 'United States',
+      'United States of America': 'United States',
+      'England': 'United Kingdom',
+      'United Republic of Tanzania': 'Tanzania',
+      'Democratic Republic of the Congo': 'DR Congo',
+      'Republic of Serbia': 'Serbia',
+      'Czech Republic': 'Czechia'
+    };
+
+    const EXCLUDED_NAMES = new Set(['Antarctica']);
+
+    const WIDTH = 1000;
+    const HEIGHT = 500;
+    const LON_MIN = -180;
+    const LON_MAX = 180;
+    const LAT_MIN = -60;
+    const LAT_MAX = 83;
+
+    const svgEl = document.getElementById('mapSvg');
+    const countriesLayer = document.getElementById('countriesLayer');
+    const overlayLayer = document.getElementById('overlayLayer');
+    const loader = document.getElementById('loader');
+    const countryNameEl = document.getElementById('countryName');
+    const feedbackText = document.getElementById('feedbackText');
+    const nextBtn = document.getElementById('nextBtn');
+
+    const correctCountEl = document.getElementById('correctCount');
+    const closeCountEl = document.getElementById('closeCount');
+    const wrongCountEl = document.getElementById('wrongCount');
+    const pointsCountEl = document.getElementById('pointsCount');
+
+    let countries = [];
+    let currentCountry = null;
+    let answered = false;
+
+    let correctCount = 0;
+    let closeCount = 0;
+    let wrongCount = 0;
+
+    function project(lon, lat) {
+      const clampedLat = Math.max(LAT_MIN, Math.min(LAT_MAX, lat));
+      const x = ((lon - LON_MIN) / (LON_MAX - LON_MIN)) * WIDTH;
+      const y = ((LAT_MAX - clampedLat) / (LAT_MAX - LAT_MIN)) * HEIGHT;
+      return [x, y];
+    }
+
+    function invert(x, y) {
+      const lon = LON_MIN + (x / WIDTH) * (LON_MAX - LON_MIN);
+      const lat = LAT_MAX - (y / HEIGHT) * (LAT_MAX - LAT_MIN);
+      return [lon, lat];
+    }
+
+    function getPolygons(geometry) {
+      if (!geometry) return [];
+      if (geometry.type === 'Polygon') return [geometry.coordinates];
+      if (geometry.type === 'MultiPolygon') return geometry.coordinates;
+      return [];
+    }
+
+    function geometryToPath(geometry) {
+      const polys = getPolygons(geometry);
+      let d = '';
+      polys.forEach(poly => {
+        poly.forEach(ring => {
+          ring.forEach(([lon, lat], idx) => {
+            const [x, y] = project(lon, lat);
+            d += (idx === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+          });
+          d += 'Z ';
+        });
+      });
+      return d.trim();
+    }
+
+    function pointInRing(lon, lat, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i][0], yi = ring[i][1];
+        const xj = ring[j][0], yj = ring[j][1];
+        const intersect = ((yi > lat) !== (yj > lat)) &&
+          (lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function pointInGeometry(lon, lat, geometry) {
+      const polys = getPolygons(geometry);
+      for (const poly of polys) {
+        if (!poly.length) continue;
+        if (pointInRing(lon, lat, poly[0])) {
+          let inHole = false;
+          for (let h = 1; h < poly.length; h++) {
+            if (pointInRing(lon, lat, poly[h])) {
+              inHole = true;
+              break;
+            }
+          }
+          if (!inHole) return true;
+        }
+      }
+      return false;
+    }
+
+    function haversineMiles(lon1, lat1, lon2, lat2) {
+      const R = 3958.8;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    function closestPointOnSegment(lon, lat, a, b) {
+      const dx = b[0] - a[0];
+      const dy = b[1] - a[1];
+      if (dx === 0 && dy === 0) return a;
+      const t = Math.max(0, Math.min(1, ((lon - a[0]) * dx + (lat - a[1]) * dy) / (dx * dx + dy * dy)));
+      return [a[0] + t * dx, a[1] + t * dy];
+    }
+
+    function distanceToCountry(lon, lat, geometry) {
+      if (pointInGeometry(lon, lat, geometry)) {
+        return { miles: 0, nearest: [lon, lat] };
+      }
+
+      let minMiles = Infinity;
+      let nearestPt = [lon, lat];
+      const polys = getPolygons(geometry);
+
+      for (const poly of polys) {
+        for (const ring of poly) {
+          for (let i = 0; i < ring.length - 1; i++) {
+            const candidate = closestPointOnSegment(lon, lat, ring[i], ring[i + 1]);
+            const d = haversineMiles(lon, lat, candidate[0], candidate[1]);
+            if (d < minMiles) {
+              minMiles = d;
+              nearestPt = candidate;
+            }
+          }
+        }
+      }
+
+      return { miles: minMiles, nearest: nearestPt };
+    }
+
+    async function loadGeoData() {
+      try {
+        const res = await fetch('https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson');
+        if (!res.ok) throw new Error('Network error');
+        const data = await res.json();
+
+        const seenNames = new Set();
+        countries = [];
+
+        data.features.forEach(f => {
+          const rawName = f.properties && f.properties.name;
+          if (!rawName || EXCLUDED_NAMES.has(rawName) || !f.geometry) return;
+
+          const name = DISPLAY_NAMES[rawName] || rawName;
+          if (seenNames.has(name)) return;
+          seenNames.add(name);
+
+          const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          pathEl.setAttribute('d', geometryToPath(f.geometry));
+          pathEl.setAttribute('class', 'world-country');
+          countriesLayer.appendChild(pathEl);
+
+          countries.push({
+            feature: f,
+            name,
+            pathEl
+          });
+        });
+
+        loader.style.display = 'none';
+        svgEl.style.display = 'block';
+        startRound();
+      } catch (err) {
+        loader.textContent = 'Failed to load world map. Please check your connection and refresh.';
+      }
+    }
+
+    function startRound() {
+      answered = false;
+      svgEl.classList.remove('answered');
+      nextBtn.classList.remove('visible');
+      overlayLayer.innerHTML = '';
+
+      countries.forEach(c => {
+        c.pathEl.setAttribute('class', 'world-country');
+      });
+
+      const pool = countries.filter(c => !currentCountry || c.name !== currentCountry.name);
+      currentCountry = pool[Math.floor(Math.random() * pool.length)];
+
+      countryNameEl.textContent = currentCountry.name;
+      feedbackText.textContent = 'Click anywhere on the map to make your guess.';
+      feedbackText.className = 'feedback';
+    }
+
+    function updateScoreBoard() {
+      correctCountEl.textContent = correctCount;
+      closeCountEl.textContent = closeCount;
+      wrongCountEl.textContent = wrongCount;
+      const pts = correctCount + closeCount * 0.5;
+      pointsCountEl.textContent = Number.isInteger(pts) ? pts : pts.toFixed(1);
+    }
+
+    function handleMapClick(e) {
+      if (answered || !currentCountry) return;
+      answered = true;
+      svgEl.classList.add('answered');
+
+      const rect = svgEl.getBoundingClientRect();
+      const clickX = ((e.clientX - rect.left) / rect.width) * WIDTH;
+      const clickY = ((e.clientY - rect.top) / rect.height) * HEIGHT;
+      const [guessLon, guessLat] = invert(clickX, clickY);
+
+      const { miles, nearest } = distanceToCountry(guessLon, guessLat, currentCountry.feature.geometry);
+      const roundedMiles = Math.round(miles);
+
+      let outcome;
+      if (miles <= 500) {
+        outcome = 'correct';
+        correctCount += 1;
+        feedbackText.textContent = miles === 0
+          ? `Correct! You clicked right on ${currentCountry.name}.`
+          : `Correct! ${roundedMiles.toLocaleString()} miles from ${currentCountry.name}.`;
+      } else if (miles <= 850) {
+        outcome = 'close';
+        closeCount += 1;
+        feedbackText.textContent = `Close! ${roundedMiles.toLocaleString()} miles from ${currentCountry.name} (+0.5 pts).`;
+      } else {
+        outcome = 'wrong';
+        wrongCount += 1;
+        feedbackText.textContent = `Wrong! ${roundedMiles.toLocaleString()} miles from ${currentCountry.name}.`;
+      }
+
+      feedbackText.className = `feedback ${outcome}`;
+      currentCountry.pathEl.setAttribute('class', `world-country reveal-${outcome}`);
+
+      // Move target country to top of countriesLayer so its border highlights cleanly
+      countriesLayer.appendChild(currentCountry.pathEl);
+
+      const [nearX, nearY] = project(nearest[0], nearest[1]);
+
+      if (miles > 0) {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', clickX.toFixed(1));
+        line.setAttribute('y1', clickY.toFixed(1));
+        line.setAttribute('x2', nearX.toFixed(1));
+        line.setAttribute('y2', nearY.toFixed(1));
+        line.setAttribute('class', 'guess-line');
+        overlayLayer.appendChild(line);
+
+        const targetPin = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        targetPin.setAttribute('cx', nearX.toFixed(1));
+        targetPin.setAttribute('cy', nearY.toFixed(1));
+        targetPin.setAttribute('r', '5');
+        targetPin.setAttribute('class', 'target-pin');
+        overlayLayer.appendChild(targetPin);
+      }
+
+      const guessPin = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      guessPin.setAttribute('cx', clickX.toFixed(1));
+      guessPin.setAttribute('cy', clickY.toFixed(1));
+      guessPin.setAttribute('r', '5.5');
+      guessPin.setAttribute('class', 'guess-pin');
+      overlayLayer.appendChild(guessPin);
+
+      updateScoreBoard();
+      nextBtn.classList.add('visible');
+      nextBtn.focus();
+    }
+
+    svgEl.addEventListener('click', handleMapClick);
+    nextBtn.addEventListener('click', startRound);
+
+    loadGeoData();
+  </script>
+</body>
+</html>
