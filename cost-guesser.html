@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>cost guesser</title>
+  <script src="access-gate.js"></script>
   <style>
     :root {
       --bg: #0a0d14;
@@ -318,6 +319,91 @@
       color: var(--muted);
     }
 
+    .item-card.list-mode {
+      padding: 18px 20px;
+      text-align: left;
+      gap: 0;
+    }
+
+    .shopping-list {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .item-card.list-mode .shopping-list {
+      display: flex;
+    }
+
+    .item-card.list-mode .item-name,
+    .item-card.list-mode .item-unit {
+      display: none;
+    }
+
+    .shopping-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 4px;
+      border-bottom: 1px solid rgba(42, 54, 82, 0.7);
+    }
+
+    .shopping-row:last-child {
+      border-bottom: none;
+    }
+
+    .shopping-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .shopping-item-name {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .shopping-item-unit {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .shopping-item-price {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .shopping-item-price.revealed {
+      color: var(--accent);
+    }
+
+    .shopping-total-row {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 4px 2px;
+      margin-top: 4px;
+      border-top: 2px solid var(--border);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shopping-total-row.visible {
+      display: flex;
+    }
+
+    .shopping-total-row strong {
+      color: var(--correct);
+    }
+
     .guess-form {
       display: flex;
       gap: 10px;
@@ -460,6 +546,20 @@
     </div>
 
     <div class="field">
+      <span class="field-label">Game Mode</span>
+      <div class="session-row">
+        <label class="toggle-pill">
+          <input type="checkbox" id="shoppingListToggle" />
+          <span>Shopping List</span>
+        </label>
+        <label class="session-count-wrap hidden" id="shoppingCountWrap">
+          <span>Items:</span>
+          <input type="number" inputmode="numeric" pattern="[0-9]*" id="shoppingCountInput" class="num-input" min="2" max="20" value="5" />
+        </label>
+      </div>
+    </div>
+
+    <div class="field">
       <span class="field-label">Session Length</span>
       <div class="session-row">
         <label class="toggle-pill">
@@ -468,7 +568,7 @@
         </label>
         <label class="session-count-wrap hidden" id="sessionCountWrap">
           <span>Rounds:</span>
-          <input type="number" inputmode="numeric" pattern="[0-9]*" id="sessionLimitInput" class="num-input" min="1" max="40" value="10" />
+          <input type="number" inputmode="numeric" pattern="[0-9]*" id="sessionLimitInput" class="num-input" min="1" max="100" value="10" />
         </label>
       </div>
     </div>
@@ -478,6 +578,7 @@
       <div class="toggles-grid" id="categoryToggles">
         <label class="cat-toggle"><span>Groceries</span><input type="checkbox" value="groceries" checked /></label>
         <label class="cat-toggle"><span>Household &amp; Personal</span><input type="checkbox" value="household" checked /></label>
+        <label class="cat-toggle"><span>Consumer Goods</span><input type="checkbox" value="consumer" checked /></label>
         <label class="cat-toggle"><span>Dining &amp; Coffee</span><input type="checkbox" value="dining" checked /></label>
         <label class="cat-toggle"><span>Transport &amp; Gas</span><input type="checkbox" value="transport" checked /></label>
         <label class="cat-toggle"><span>Entertainment &amp; Tech</span><input type="checkbox" value="entertainment" checked /></label>
@@ -495,9 +596,14 @@
       <button type="button" class="btn btn-secondary" id="settingsBtn" style="min-height:36px; padding:6px 14px; font-size:0.84rem;">Settings</button>
     </div>
 
-    <div class="item-card">
+    <div class="item-card" id="itemCard">
       <div class="item-name" id="itemName">Loading...</div>
       <div class="item-unit" id="itemUnit"></div>
+      <div class="shopping-list" id="shoppingListEl"></div>
+      <div class="shopping-total-row" id="shoppingTotalRow">
+        <span>Total</span>
+        <strong id="shoppingTotalVal">$0</strong>
+      </div>
     </div>
 
     <form class="guess-form" id="guessForm" autocomplete="off">
@@ -559,6 +665,7 @@
     const CATEGORY_LABELS = {
       groceries: 'Groceries',
       household: 'Household & Personal',
+      consumer: 'Consumer Goods',
       dining: 'Dining & Coffee',
       transport: 'Transport & Gas',
       entertainment: 'Entertainment & Tech'
@@ -575,6 +682,34 @@
       { name: 'Salted Butter', unit: '1 pound box (4 sticks)', price: 5, category: 'groceries' },
       { name: 'Bananas', unit: '1 bunch (~3 lbs)', price: 2, category: 'groceries' },
       { name: 'Bag of Potato Chips', unit: '8 oz family-size bag', price: 5, category: 'groceries' },
+      { name: 'Block of Cheddar Cheese', unit: '8 oz store-brand bar', price: 3, category: 'groceries' },
+      { name: 'Greek Yogurt Tub', unit: '32 oz plain or vanilla container', price: 6, category: 'groceries' },
+      { name: 'Carton of Orange Juice', unit: '52 oz refrigerated bottle', price: 5, category: 'groceries' },
+      { name: 'Half Gallon of Almond Milk', unit: '64 oz refrigerated carton', price: 4, category: 'groceries' },
+      { name: 'Bag of Honeycrisp Apples', unit: '3-pound bag', price: 6, category: 'groceries' },
+      { name: 'Pint of Strawberries', unit: '16 oz clamshell package', price: 4, category: 'groceries' },
+      { name: 'Bag of Baby Carrots', unit: '1-pound bag', price: 2, category: 'groceries' },
+      { name: 'Russet Potatoes', unit: '5-pound bag', price: 4, category: 'groceries' },
+      { name: 'Hass Avocados', unit: 'Bag of 4 medium avocados', price: 5, category: 'groceries' },
+      { name: 'Fresh Broccoli Crowns', unit: '1 pound loose produce', price: 2, category: 'groceries' },
+      { name: 'Sliced Bacon', unit: '12 oz standard package', price: 7, category: 'groceries' },
+      { name: 'Atlantic Salmon Fillet', unit: '1 pound fresh seafood counter cut', price: 12, category: 'groceries' },
+      { name: 'Deli Sliced Turkey', unit: '1 pound packaged lunch meat', price: 8, category: 'groceries' },
+      { name: 'Box of Dry Pasta', unit: '16 oz spaghetti or penne', price: 2, category: 'groceries' },
+      { name: 'Jar of Marinara Sauce', unit: '24 oz glass jar', price: 4, category: 'groceries' },
+      { name: 'Creamy Peanut Butter', unit: '16 oz jar', price: 3, category: 'groceries' },
+      { name: 'Strawberry Jam', unit: '18 oz glass jar', price: 4, category: 'groceries' },
+      { name: 'Box of Breakfast Cereal', unit: '12 oz name-brand box', price: 5, category: 'groceries' },
+      { name: 'Old-Fashioned Rolled Oats', unit: '42 oz canister', price: 5, category: 'groceries' },
+      { name: 'Bag of White Rice', unit: '5-pound bag', price: 6, category: 'groceries' },
+      { name: 'Extra Virgin Olive Oil', unit: '16.9 oz bottle', price: 10, category: 'groceries' },
+      { name: 'Ground Coffee Bag', unit: '12 oz medium roast', price: 9, category: 'groceries' },
+      { name: 'Frozen Cheese Pizza', unit: '12-inch rising-crust pizza', price: 7, category: 'groceries' },
+      { name: 'Pint of Premium Ice Cream', unit: '16 oz container', price: 6, category: 'groceries' },
+      { name: '12-Pack of Soda Cans', unit: '12 x 12 oz cans, name brand', price: 8, category: 'groceries' },
+      { name: 'Sparkling Water 8-Pack', unit: '8 x 12 oz flavored cans', price: 5, category: 'groceries' },
+      { name: 'Bag of Tortilla Chips', unit: '13 oz party-size bag', price: 5, category: 'groceries' },
+      { name: 'Jar of Chunky Salsa', unit: '16 oz medium salsa', price: 4, category: 'groceries' },
 
       // Household & Personal
       { name: 'Laundry Detergent', unit: '92 oz liquid bottle (~64 loads)', price: 13, category: 'household' },
@@ -585,6 +720,48 @@
       { name: 'Trash Bags', unit: '13-gallon kitchen bags, 45-count box', price: 10, category: 'household' },
       { name: 'Shampoo', unit: '12.6 oz bottle', price: 6, category: 'household' },
       { name: 'Box of Adhesive Bandages', unit: '60-count assorted pack', price: 5, category: 'household' },
+      { name: 'Dishwasher Detergent Pods', unit: '42-count plastic tub', price: 15, category: 'household' },
+      { name: 'All-Purpose Cleaning Spray', unit: '32 oz trigger spray bottle', price: 5, category: 'household' },
+      { name: 'Disinfecting Wipes', unit: '75-count canister', price: 6, category: 'household' },
+      { name: 'Dryer Sheets', unit: '120-count box', price: 6, category: 'household' },
+      { name: 'Aluminum Foil', unit: '75 sq ft standard roll', price: 5, category: 'household' },
+      { name: 'Gallon Storage Bags', unit: '38-count resealable box', price: 6, category: 'household' },
+      { name: 'Facial Tissue Boxes', unit: '3-pack of standard boxes', price: 6, category: 'household' },
+      { name: 'Stick of Deodorant', unit: '2.6 oz standard stick', price: 6, category: 'household' },
+      { name: 'Body Wash', unit: '20 oz pump bottle', price: 8, category: 'household' },
+      { name: 'Liquid Hand Soap', unit: '7.5 oz pump bottle', price: 3, category: 'household' },
+      { name: 'Sunscreen Lotion', unit: '6 oz SPF 50 bottle', price: 10, category: 'household' },
+      { name: 'Ibuprofen Pain Reliever', unit: '100-count 200mg bottle', price: 9, category: 'household' },
+      { name: 'Manual Toothbrushes', unit: '2-pack soft bristle', price: 5, category: 'household' },
+      { name: 'Dental Floss', unit: '2-pack, 50 yards each', price: 5, category: 'household' },
+
+      // Consumer Goods
+      { name: 'Nonstick Frying Pan', unit: '10-inch everyday skillet', price: 25, category: 'consumer' },
+      { name: '12-Cup Drip Coffee Maker', unit: 'Basic programmable countertop model', price: 40, category: 'consumer' },
+      { name: '2-Slice Pop-Up Toaster', unit: 'Standard stainless-steel model', price: 28, category: 'consumer' },
+      { name: 'Countertop Microwave', unit: '0.9 cu ft compact model', price: 95, category: 'consumer' },
+      { name: 'Cordless Stick Vacuum', unit: 'Mid-range rechargeable vacuum', price: 180, category: 'consumer' },
+      { name: 'Cotton Bath Towel', unit: 'Single standard bath towel', price: 12, category: 'consumer' },
+      { name: 'Queen Cotton Sheet Set', unit: 'Fitted, flat, and 2 pillowcases', price: 45, category: 'consumer' },
+      { name: 'Memory Foam Bed Pillow', unit: 'Single standard-size pillow', price: 30, category: 'consumer' },
+      { name: 'Insulated Water Bottle', unit: '32 oz stainless-steel bottle', price: 35, category: 'consumer' },
+      { name: 'Plastic Laundry Basket', unit: 'Standard 2-bushel hamper', price: 12, category: 'consumer' },
+      { name: 'LED Light Bulbs', unit: '4-pack 60W-equivalent soft white', price: 10, category: 'consumer' },
+      { name: '6-Outlet Surge Protector', unit: 'Standard power strip, 3-ft cord', price: 14, category: 'consumer' },
+      { name: 'Pair of Blue Jeans', unit: 'Classic straight-leg denim', price: 55, category: 'consumer' },
+      { name: 'Everyday Running Shoes', unit: 'Name-brand athletic sneakers', price: 110, category: 'consumer' },
+      { name: 'Cotton T-Shirt 3-Pack', unit: 'Basic crew-neck undershirts', price: 20, category: 'consumer' },
+      { name: 'Insulated Winter Coat', unit: 'Mid-weight puffer jacket', price: 120, category: 'consumer' },
+      { name: 'Compact Folding Umbrella', unit: 'Windproof travel umbrella', price: 18, category: 'consumer' },
+      { name: 'Everyday Backpack', unit: '20-liter school or work daypack', price: 45, category: 'consumer' },
+      { name: 'Carry-On Hardshell Suitcase', unit: '22-inch spinner luggage', price: 115, category: 'consumer' },
+      { name: 'Cordless Power Drill Kit', unit: '20V drill with battery and charger', price: 90, category: 'consumer' },
+      { name: '50-Foot Garden Hose', unit: 'Medium-duty outdoor hose', price: 32, category: 'consumer' },
+      { name: 'Portable Bluetooth Speaker', unit: 'Compact waterproof speaker', price: 50, category: 'consumer' },
+      { name: 'Wireless Noise-Canceling Earbuds', unit: 'Mid-range true wireless pair', price: 130, category: 'consumer' },
+      { name: 'Portable Phone Power Bank', unit: '10,000 mAh USB-C battery pack', price: 28, category: 'consumer' },
+      { name: 'Non-Slip Yoga Mat', unit: '6mm standard exercise mat', price: 25, category: 'consumer' },
+      { name: 'Adult Bike Helmet', unit: 'Standard ventilated commuter helmet', price: 45, category: 'consumer' },
 
       // Dining & Coffee
       { name: 'Medium Hot Coffee', unit: '12 oz brewed coffee at a cafe', price: 3, category: 'dining' },
@@ -625,6 +802,10 @@
     const gameView = document.getElementById('gameView');
     const summaryView = document.getElementById('summaryView');
 
+    const shoppingListToggle = document.getElementById('shoppingListToggle');
+    const shoppingCountWrap = document.getElementById('shoppingCountWrap');
+    const shoppingCountInput = document.getElementById('shoppingCountInput');
+
     const fixedSessionToggle = document.getElementById('fixedSessionToggle');
     const sessionCountWrap = document.getElementById('sessionCountWrap');
     const sessionLimitInput = document.getElementById('sessionLimitInput');
@@ -632,8 +813,12 @@
     const startBtn = document.getElementById('startBtn');
 
     const itemCategoryEl = document.getElementById('itemCategory');
+    const itemCardEl = document.getElementById('itemCard');
     const itemNameEl = document.getElementById('itemName');
     const itemUnitEl = document.getElementById('itemUnit');
+    const shoppingListEl = document.getElementById('shoppingListEl');
+    const shoppingTotalRow = document.getElementById('shoppingTotalRow');
+    const shoppingTotalVal = document.getElementById('shoppingTotalVal');
     const settingsBtn = document.getElementById('settingsBtn');
 
     const guessForm = document.getElementById('guessForm');
@@ -652,6 +837,8 @@
     const changeSettingsBtn = document.getElementById('changeSettingsBtn');
 
     let enabledCategories = [];
+    let isShoppingList = false;
+    let shoppingListCount = 5;
     let isFixed = false;
     let sessionLimit = 10;
     let currentRound = 0;
@@ -660,12 +847,82 @@
     let totalDiff = 0;
     let usedItems = new Set();
     let currentItem = null;
+    let currentList = [];
+    let currentTargetPrice = 0;
     let roundAnswered = false;
 
     function getSessionLimit() {
       const val = parseInt(sessionLimitInput.value, 10);
       if (isNaN(val) || val < 1) return 10;
-      return Math.min(val, 40);
+      return Math.min(val, 100);
+    }
+
+    function getShoppingListCount() {
+      const val = parseInt(shoppingCountInput.value, 10);
+      if (isNaN(val) || val < 2) return 5;
+      return Math.min(val, 20);
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickShoppingList(pool, count) {
+      const targetCount = Math.min(count, pool.length);
+      const unused = shuffleArray(pool.filter(item => !usedItems.has(item.name)));
+      const picked = unused.slice(0, targetCount);
+
+      if (picked.length < targetCount) {
+        usedItems.clear();
+        const pickedNames = new Set(picked.map(item => item.name));
+        const remaining = shuffleArray(pool.filter(item => !pickedNames.has(item.name)));
+        picked.push(...remaining.slice(0, targetCount - picked.length));
+      }
+
+      picked.forEach(item => usedItems.add(item.name));
+      return picked;
+    }
+
+    function renderShoppingList(items, revealed) {
+      shoppingListEl.innerHTML = '';
+      items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'shopping-row';
+
+        const info = document.createElement('div');
+        info.className = 'shopping-item-info';
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'shopping-item-name';
+        nameEl.textContent = item.name;
+
+        const unitEl = document.createElement('div');
+        unitEl.className = 'shopping-item-unit';
+        unitEl.textContent = item.unit;
+
+        info.appendChild(nameEl);
+        info.appendChild(unitEl);
+
+        const priceEl = document.createElement('div');
+        priceEl.className = revealed ? 'shopping-item-price revealed' : 'shopping-item-price';
+        priceEl.textContent = revealed ? `$${item.price}` : '?';
+
+        row.appendChild(info);
+        row.appendChild(priceEl);
+        shoppingListEl.appendChild(row);
+      });
+
+      if (revealed) {
+        shoppingTotalVal.textContent = `$${currentTargetPrice}`;
+        shoppingTotalRow.classList.add('visible');
+      } else {
+        shoppingTotalRow.classList.remove('visible');
+      }
     }
 
     function updateHud() {
@@ -700,6 +957,9 @@
 
       setupError.textContent = '';
       enabledCategories = checked;
+      isShoppingList = shoppingListToggle.checked;
+      shoppingListCount = getShoppingListCount();
+      shoppingCountInput.value = String(shoppingListCount);
       isFixed = fixedSessionToggle.checked;
       sessionLimit = getSessionLimit();
       sessionLimitInput.value = String(sessionLimit);
@@ -726,20 +986,42 @@
       submitGuessBtn.disabled = false;
       guessInput.value = '';
 
-      let pool = ITEMS.filter(item => enabledCategories.includes(item.category));
-      const unused = pool.filter(item => !usedItems.has(item.name));
-      if (unused.length > 0) {
-        pool = unused;
+      const categoryPool = ITEMS.filter(item => enabledCategories.includes(item.category));
+
+      if (isShoppingList) {
+        currentItem = null;
+        currentList = pickShoppingList(categoryPool, shoppingListCount);
+        currentTargetPrice = currentList.reduce((sum, item) => sum + item.price, 0);
+
+        itemCardEl.classList.add('list-mode');
+        const badgePrefix = enabledCategories.length === 1
+          ? `${CATEGORY_LABELS[enabledCategories[0]]} List`
+          : 'Shopping List';
+        itemCategoryEl.textContent = `${badgePrefix} (${currentList.length} items)`;
+        submitGuessBtn.textContent = 'Guess Total';
+        renderShoppingList(currentList, false);
       } else {
-        usedItems.clear();
+        currentList = [];
+        itemCardEl.classList.remove('list-mode');
+        shoppingTotalRow.classList.remove('visible');
+
+        let pool = categoryPool;
+        const unused = pool.filter(item => !usedItems.has(item.name));
+        if (unused.length > 0) {
+          pool = unused;
+        } else {
+          usedItems.clear();
+        }
+
+        currentItem = pool[Math.floor(Math.random() * pool.length)];
+        usedItems.add(currentItem.name);
+        currentTargetPrice = currentItem.price;
+
+        itemCategoryEl.textContent = CATEGORY_LABELS[currentItem.category];
+        itemNameEl.textContent = currentItem.name;
+        itemUnitEl.textContent = currentItem.unit;
+        submitGuessBtn.textContent = 'Guess Price';
       }
-
-      currentItem = pool[Math.floor(Math.random() * pool.length)];
-      usedItems.add(currentItem.name);
-
-      itemCategoryEl.textContent = CATEGORY_LABELS[currentItem.category];
-      itemNameEl.textContent = currentItem.name;
-      itemUnitEl.textContent = currentItem.unit;
 
       updateHud();
       guessInput.focus();
@@ -747,7 +1029,7 @@
 
     function handleGuessSubmit(e) {
       e.preventDefault();
-      if (roundAnswered || !currentItem) return;
+      if (roundAnswered || (!currentItem && currentList.length === 0)) return;
 
       const raw = guessInput.value.trim();
       if (raw === '') return;
@@ -759,24 +1041,29 @@
       guessInput.disabled = true;
       submitGuessBtn.disabled = true;
 
-      const diff = Math.abs(guess - currentItem.price);
-      const { pts, pctOff, label, tone } = scoreGuess(guess, currentItem.price);
+      const diff = Math.abs(guess - currentTargetPrice);
+      const { pts, pctOff, label, tone } = scoreGuess(guess, currentTargetPrice);
 
       totalPoints += pts;
       totalDiff += diff;
       if (diff === 0) exactCount += 1;
 
+      if (isShoppingList) {
+        renderShoppingList(currentList, true);
+      }
+
       updateHud();
 
       const roundedPct = Math.round(pctOff);
+      const priceLabel = isShoppingList ? 'Actual total' : 'Actual price';
       resultHeadline.textContent = `${label} (+${pts} pts)`;
       resultHeadline.className = `result-headline ${tone}`;
-      resultDetail.innerHTML = `Actual price: <strong>$${currentItem.price}</strong> &bull; Your guess: <strong>$${guess}</strong> (${diff === 0 ? 'exact' : `$${diff} / ${roundedPct}% off`})`;
+      resultDetail.innerHTML = `${priceLabel}: <strong>$${currentTargetPrice}</strong> &bull; Your guess: <strong>$${guess}</strong> (${diff === 0 ? 'exact' : `$${diff} / ${roundedPct}% off`})`;
 
       if (isFixed && currentRound >= sessionLimit) {
         nextBtn.textContent = 'View Results →';
       } else {
-        nextBtn.textContent = 'Next Item →';
+        nextBtn.textContent = isShoppingList ? 'Next List →' : 'Next Item →';
       }
 
       resultBox.classList.add('visible');
@@ -798,6 +1085,10 @@
       hudEl.style.display = 'none';
       setupView.style.display = 'flex';
     }
+
+    shoppingListToggle.addEventListener('change', () => {
+      shoppingCountWrap.classList.toggle('hidden', !shoppingListToggle.checked);
+    });
 
     fixedSessionToggle.addEventListener('change', () => {
       sessionCountWrap.classList.toggle('hidden', !fixedSessionToggle.checked);
