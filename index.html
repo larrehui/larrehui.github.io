@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>hello</title>
   <style>
     * {
@@ -13,14 +13,17 @@
 
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 24px;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(48px, env(safe-area-inset-bottom));
       background-color: #0a0d14;
       color: #f1f5f9;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
     h1 {
@@ -40,9 +43,14 @@
       color: #38bdf8;
       font-size: 1.15rem;
       text-decoration: none;
-      padding: 8px 18px;
+      padding: 10px 20px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 8px;
+      touch-action: manipulation;
       transition: background 0.2s, border-color 0.2s, transform 0.2s;
     }
 
@@ -69,6 +77,6 @@
     <a href="country-guesser.html">country guesser</a>
     <a href="mystery.html">mystery city/country</a>
   </div>
-  <footer>Last updated: Dec 26, 2026, 7:01 PM CST</footer>
+  <footer>Last updated: Dec 26, 2026, 7:03 PM CST</footer>
 </body>
 </html>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>multiplication</title>
   <style>
     :root {
@@ -25,14 +25,17 @@
 
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       background-color: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 28px 20px;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
       gap: 24px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     .topbar {
@@ -142,7 +145,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      height: 38px;
+      height: 44px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -462,6 +465,8 @@
         <form class="answer-form" id="answerForm" autocomplete="off">
           <input
             type="number"
+            inputmode="numeric"
+            pattern="[0-9]*"
             id="answerInput"
             class="answer-input"
             placeholder="Answer"

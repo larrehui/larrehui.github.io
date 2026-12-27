@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>typing</title>
   <style>
     :root {
@@ -23,14 +23,17 @@
 
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       background-color: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 32px 20px;
-      gap: 28px;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+      gap: 24px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     .topbar {
@@ -259,7 +262,7 @@
   </div>
 
   <div class="editor-wrap">
-    <textarea id="typingArea" placeholder="Start typing anything here..." autofocus></textarea>
+    <textarea id="typingArea" placeholder="Start typing anything here..." autocapitalize="off" autocorrect="off" spellcheck="false" autofocus></textarea>
   </div>
 
   <div class="keyboard" id="keyboard" aria-label="On-screen keyboard">
@@ -402,12 +405,48 @@
       }
     }
 
+    let lastKeydownTime = 0;
+
+    const CHAR_TO_CODE = {
+      '`': 'Backquote', '~': 'Backquote',
+      '1': 'Digit1', '!': 'Digit1', '2': 'Digit2', '@': 'Digit2',
+      '3': 'Digit3', '#': 'Digit3', '4': 'Digit4', '$': 'Digit4',
+      '5': 'Digit5', '%': 'Digit5', '6': 'Digit6', '^': 'Digit6',
+      '7': 'Digit7', '&': 'Digit7', '8': 'Digit8', '*': 'Digit8',
+      '9': 'Digit9', '(': 'Digit9', '0': 'Digit0', ')': 'Digit0',
+      '-': 'Minus', '_': 'Minus', '=': 'Equal', '+': 'Equal',
+      '[': 'BracketLeft', '{': 'BracketLeft', ']': 'BracketRight', '}': 'BracketRight',
+      '\\': 'Backslash', '|': 'Backslash', ';': 'Semicolon', ':': 'Semicolon',
+      "'": 'Quote', '"': 'Quote', ',': 'Comma', '<': 'Comma',
+      '.': 'Period', '>': 'Period', '/': 'Slash', '?': 'Slash',
+      ' ': 'Space', '\n': 'Enter'
+    };
+
+    function charToCode(ch) {
+      if (!ch) return '';
+      if (ch >= 'a' && ch <= 'z') return 'Key' + ch.toUpperCase();
+      if (ch >= 'A' && ch <= 'Z') return 'Key' + ch;
+      return CHAR_TO_CODE[ch] || '';
+    }
+
+    function recordKeyHit(code) {
+      const keyEl = keyMap[code];
+      if (!keyEl) return;
+      counts[code] += 1;
+      totalPresses += 1;
+      totalStat.textContent = `Keypresses: ${totalPresses}`;
+      updateKeyVisual(code);
+      keyEl.classList.add('active');
+      setTimeout(() => keyEl.classList.remove('active'), 140);
+    }
+
     window.addEventListener('keydown', (e) => {
       syncModifiers(e);
 
       const keyEl = keyMap[e.code];
       if (!keyEl) return;
 
+      lastKeydownTime = performance.now();
       if (!e.repeat) {
         counts[e.code] += 1;
         totalPresses += 1;
@@ -416,6 +455,21 @@
       }
 
       keyEl.classList.add('active');
+    });
+
+    // Fallback for iPadOS / iOS virtual keyboards where keydown.code may be empty
+    typingArea.addEventListener('input', (e) => {
+      if (performance.now() - lastKeydownTime < 50) return;
+      if (e.inputType === 'deleteContentBackward') {
+        recordKeyHit('Backspace');
+      } else if (e.inputType === 'insertLineBreak') {
+        recordKeyHit('Enter');
+      } else if (e.data) {
+        for (const ch of e.data) {
+          const code = charToCode(ch);
+          if (code) recordKeyHit(code);
+        }
+      }
     });
 
     window.addEventListener('keyup', (e) => {
