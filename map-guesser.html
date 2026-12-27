@@ -32,7 +32,7 @@
       flex-direction: column;
       align-items: center;
       padding: 28px 20px;
-      gap: 22px;
+      gap: 18px;
     }
 
     .topbar {
@@ -41,6 +41,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
     .back-link {
@@ -67,6 +69,108 @@
 
     .score-board strong {
       color: var(--accent);
+    }
+
+    .controls-bar {
+      width: 100%;
+      max-width: 780px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toggle-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-pill input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 34px;
+      height: 19px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .toggle-pill input[type="checkbox"]::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .toggle-pill input[type="checkbox"]:checked {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent);
+    }
+
+    .toggle-pill input[type="checkbox"]:checked::after {
+      transform: translateX(15px);
+      background: var(--accent);
+    }
+
+    .session-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .session-count-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+    }
+
+    .session-count-wrap.hidden {
+      display: none;
+    }
+
+    .session-input {
+      width: 58px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    .session-input:focus {
+      border-color: var(--accent);
     }
 
     .game-container {
@@ -104,6 +208,7 @@
       transform: translateY(-4px);
       transition: opacity 0.25s, transform 0.25s;
       pointer-events: none;
+      z-index: 2;
     }
 
     .continent-badge.visible {
@@ -133,6 +238,10 @@
       transition: fill 0.25s ease, stroke 0.25s ease;
     }
 
+    .target-country.flag-mode {
+      fill: transparent;
+    }
+
     .target-country.correct {
       fill: var(--correct);
       stroke: #dcfce7;
@@ -143,6 +252,12 @@
       fill: var(--wrong);
       stroke: #fee2e2;
       filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.45));
+    }
+
+    .target-country.flag-mode.correct,
+    .target-country.flag-mode.wrong {
+      fill: transparent;
+      stroke-width: 2.5px;
     }
 
     .status-bar {
@@ -234,6 +349,35 @@
       color: #fee2e2;
     }
 
+    .session-summary {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .session-summary.visible {
+      display: flex;
+    }
+
+    .session-summary h2 {
+      font-size: 1.5rem;
+    }
+
+    .session-summary p {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .session-summary strong {
+      color: var(--accent);
+    }
+
     .loader {
       color: var(--muted);
       font-size: 0.95rem;
@@ -254,16 +398,44 @@
     <a href="index.html" class="back-link">&larr; back</a>
     <div class="score-board">
       <span>Correct: <strong id="correctCount">0</strong></span>
-      <span>Total: <strong id="totalCount">0</strong></span>
+      <span id="totalLabel">Total: <strong id="totalCount">0</strong></span>
     </div>
   </div>
 
-  <div class="game-container">
+  <div class="controls-bar">
+    <div class="toggle-group">
+      <label class="toggle-pill">
+        <input type="checkbox" id="bordersToggle" />
+        <span>Show Borders</span>
+      </label>
+      <label class="toggle-pill">
+        <input type="checkbox" id="flagToggle" />
+        <span>Show Flag</span>
+      </label>
+    </div>
+
+    <div class="session-controls">
+      <label class="toggle-pill">
+        <input type="checkbox" id="fixedSessionToggle" />
+        <span>Fixed Session</span>
+      </label>
+      <label class="session-count-wrap hidden" id="sessionCountWrap">
+        <span>Rounds:</span>
+        <input type="number" id="sessionLimitInput" class="session-input" min="1" max="150" value="10" />
+      </label>
+    </div>
+  </div>
+
+  <div class="game-container" id="gameContainer">
     <div class="map-stage">
       <div class="continent-badge" id="continentBadge">Continent</div>
       <div class="loader" id="loader">Loading world map...</div>
       <svg id="mapSvg" viewBox="0 0 760 390" style="display:none;" aria-label="Country Map">
+        <defs>
+          <clipPath id="targetClip"></clipPath>
+        </defs>
         <g id="continentLayer"></g>
+        <g id="flagLayer"></g>
         <g id="targetLayer"></g>
       </svg>
     </div>
@@ -274,6 +446,12 @@
     </div>
 
     <div class="options-grid" id="optionsGrid"></div>
+  </div>
+
+  <div class="game-container session-summary" id="sessionSummary">
+    <h2>Session Complete!</h2>
+    <p id="summaryText">You scored 0 out of 10 (0%).</p>
+    <button class="next-btn visible" id="playAgainBtn" type="button">Play Again</button>
   </div>
 
   <script>
@@ -347,8 +525,51 @@
       'Czech Republic': 'Czechia'
     };
 
+    const COUNTRY_ISO2 = {
+      'Canada': 'ca', 'United States': 'us', 'Mexico': 'mx', 'Guatemala': 'gt',
+      'Belize': 'bz', 'Honduras': 'hn', 'El Salvador': 'sv', 'Nicaragua': 'ni',
+      'Costa Rica': 'cr', 'Panama': 'pa', 'Cuba': 'cu', 'Jamaica': 'jm',
+      'Haiti': 'ht', 'Dominican Republic': 'do',
+      'Colombia': 'co', 'Venezuela': 've', 'Guyana': 'gy', 'Suriname': 'sr',
+      'Ecuador': 'ec', 'Peru': 'pe', 'Brazil': 'br', 'Bolivia': 'bo',
+      'Paraguay': 'py', 'Chile': 'cl', 'Argentina': 'ar', 'Uruguay': 'uy',
+      'Iceland': 'is', 'Ireland': 'ie', 'United Kingdom': 'gb', 'Norway': 'no',
+      'Sweden': 'se', 'Finland': 'fi', 'Estonia': 'ee', 'Latvia': 'lv',
+      'Lithuania': 'lt', 'Denmark': 'dk', 'Netherlands': 'nl', 'Belgium': 'be',
+      'Germany': 'de', 'Poland': 'pl', 'Czechia': 'cz', 'Slovakia': 'sk',
+      'France': 'fr', 'Switzerland': 'ch', 'Austria': 'at', 'Hungary': 'hu',
+      'Romania': 'ro', 'Moldova': 'md', 'Ukraine': 'ua', 'Belarus': 'by',
+      'Portugal': 'pt', 'Spain': 'es', 'Italy': 'it', 'Slovenia': 'si',
+      'Croatia': 'hr', 'Bosnia and Herzegovina': 'ba', 'Serbia': 'rs', 'Montenegro': 'me',
+      'Albania': 'al', 'Macedonia': 'mk', 'Greece': 'gr', 'Bulgaria': 'bg',
+      'Morocco': 'ma', 'Algeria': 'dz', 'Tunisia': 'tn', 'Libya': 'ly',
+      'Egypt': 'eg', 'Mauritania': 'mr', 'Mali': 'ml', 'Niger': 'ne',
+      'Chad': 'td', 'Sudan': 'sd', 'South Sudan': 'ss', 'Eritrea': 'er',
+      'Ethiopia': 'et', 'Somalia': 'so', 'Senegal': 'sn', 'Guinea': 'gn',
+      'Sierra Leone': 'sl', 'Liberia': 'lr', 'Ivory Coast': 'ci', 'Burkina Faso': 'bf',
+      'Ghana': 'gh', 'Togo': 'tg', 'Benin': 'bj', 'Nigeria': 'ng',
+      'Cameroon': 'cm', 'Central African Republic': 'cf', 'Gabon': 'ga',
+      'Republic of the Congo': 'cg', 'DR Congo': 'cd', 'Uganda': 'ug',
+      'Kenya': 'ke', 'Tanzania': 'tz', 'Angola': 'ao', 'Zambia': 'zm',
+      'Malawi': 'mw', 'Mozambique': 'mz', 'Zimbabwe': 'zw', 'Botswana': 'bw',
+      'Namibia': 'na', 'South Africa': 'za', 'Madagascar': 'mg',
+      'Turkey': 'tr', 'Syria': 'sy', 'Iraq': 'iq', 'Iran': 'ir',
+      'Saudi Arabia': 'sa', 'Yemen': 'ye', 'Oman': 'om', 'United Arab Emirates': 'ae',
+      'Jordan': 'jo', 'Israel': 'il', 'Georgia': 'ge', 'Armenia': 'am',
+      'Azerbaijan': 'az', 'Kazakhstan': 'kz', 'Uzbekistan': 'uz', 'Turkmenistan': 'tm',
+      'Kyrgyzstan': 'kg', 'Tajikistan': 'tj', 'Afghanistan': 'af', 'Pakistan': 'pk',
+      'India': 'in', 'Nepal': 'np', 'Bhutan': 'bt', 'Bangladesh': 'bd',
+      'Sri Lanka': 'lk', 'Myanmar': 'mm', 'Thailand': 'th', 'Laos': 'la',
+      'Cambodia': 'kh', 'Vietnam': 'vn', 'Malaysia': 'my', 'Indonesia': 'id',
+      'Philippines': 'ph', 'China': 'cn', 'Mongolia': 'mn', 'North Korea': 'kp',
+      'South Korea': 'kr', 'Japan': 'jp',
+      'Australia': 'au', 'New Zealand': 'nz', 'Papua New Guinea': 'pg'
+    };
+
     const svgEl = document.getElementById('mapSvg');
+    const targetClip = document.getElementById('targetClip');
     const continentLayer = document.getElementById('continentLayer');
+    const flagLayer = document.getElementById('flagLayer');
     const targetLayer = document.getElementById('targetLayer');
     const loader = document.getElementById('loader');
     const continentBadge = document.getElementById('continentBadge');
@@ -356,7 +577,17 @@
     const nextBtn = document.getElementById('nextBtn');
     const optionsGrid = document.getElementById('optionsGrid');
     const correctCountEl = document.getElementById('correctCount');
-    const totalCountEl = document.getElementById('totalCount');
+    const totalLabelEl = document.getElementById('totalLabel');
+    const gameContainer = document.getElementById('gameContainer');
+    const sessionSummary = document.getElementById('sessionSummary');
+    const summaryText = document.getElementById('summaryText');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+
+    const bordersToggle = document.getElementById('bordersToggle');
+    const flagToggle = document.getElementById('flagToggle');
+    const fixedSessionToggle = document.getElementById('fixedSessionToggle');
+    const sessionCountWrap = document.getElementById('sessionCountWrap');
+    const sessionLimitInput = document.getElementById('sessionLimitInput');
 
     const WIDTH = 760;
     const HEIGHT = 390;
@@ -367,15 +598,34 @@
     let correctScore = 0;
     let totalScore = 0;
     let answered = false;
+    let lastWasCorrect = false;
+    let usedInSession = new Set();
 
-    // Mercator Y projection helper (clamped to avoid pole infinity)
+    function isFixedSession() {
+      return fixedSessionToggle.checked;
+    }
+
+    function getSessionLimit() {
+      const val = parseInt(sessionLimitInput.value, 10);
+      if (isNaN(val) || val < 1) return 10;
+      return Math.min(val, 150);
+    }
+
+    function updateScoreBoard() {
+      correctCountEl.textContent = correctScore;
+      if (isFixedSession()) {
+        totalLabelEl.innerHTML = `Round: <strong>${totalScore} / ${getSessionLimit()}</strong>`;
+      } else {
+        totalLabelEl.innerHTML = `Total: <strong>${totalScore}</strong>`;
+      }
+    }
+
     function mercatorY(lat) {
       const clamped = Math.max(-82, Math.min(82, lat));
       const rad = (clamped * Math.PI) / 180;
       return Math.log(Math.tan(Math.PI / 4 + rad / 2)) * (180 / Math.PI);
     }
 
-    // Extract polygon rings from GeoJSON Polygon or MultiPolygon
     function getPolygons(geometry) {
       if (!geometry) return [];
       if (geometry.type === 'Polygon') return [geometry.coordinates];
@@ -383,7 +633,6 @@
       return [];
     }
 
-    // Compute bounding box of a country, clamped to its continent so overseas islands don't break zoom
     function getFeatureBounds(countryObj) {
       const cBounds = CONTINENT_BOUNDS[countryObj.continent];
       const polys = getPolygons(countryObj.feature.geometry);
@@ -416,7 +665,18 @@
       return { lon: [minLon, maxLon], lat: [minLat, maxLat] };
     }
 
-    // Create a projection function [lon, lat] -> [x, y] fitted to given bounds
+    function expandBoundsForContext(bounds) {
+      const lonSpan = Math.max(bounds.lon[1] - bounds.lon[0], 6);
+      const latSpan = Math.max(bounds.lat[1] - bounds.lat[0], 5);
+      const padLon = lonSpan * 0.55;
+      const padLat = latSpan * 0.55;
+
+      return {
+        lon: [bounds.lon[0] - padLon, bounds.lon[1] + padLon],
+        lat: [Math.max(-80, bounds.lat[0] - padLat), Math.min(80, bounds.lat[1] + padLat)]
+      };
+    }
+
     function createProjection(bounds) {
       const minX = bounds.lon[0];
       const maxX = bounds.lon[1];
@@ -440,7 +700,6 @@
       };
     }
 
-    // Convert GeoJSON geometry into an SVG path string using the projection
     function geometryToPath(geometry, project) {
       const polys = getPolygons(geometry);
       let d = '';
@@ -456,56 +715,63 @@
       return d.trim();
     }
 
-    async function loadGeoData() {
-      try {
-        const res = await fetch('https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson');
-        if (!res.ok) throw new Error('Network error');
-        const data = await res.json();
+    function renderTargetFlag(pathD, targetPathEl) {
+      flagLayer.innerHTML = '';
+      targetClip.innerHTML = '';
+      if (!flagToggle.checked || !currentCountry || !currentCountry.iso2) return;
 
-        const seenNames = new Set();
-        countries = [];
+      const clipPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      clipPath.setAttribute('d', pathD);
+      targetClip.appendChild(clipPath);
 
-        data.features.forEach(f => {
-          const rawName = f.properties && f.properties.name;
-          const continent = COUNTRY_CONTINENT[rawName];
-          if (!rawName || !continent || !f.geometry) return;
+      const bbox = targetPathEl.getBBox();
+      if (bbox.width <= 0 || bbox.height <= 0) return;
 
-          const name = DISPLAY_NAMES[rawName] || rawName;
-          if (seenNames.has(name)) return;
-          seenNames.add(name);
-
-          countries.push({
-            feature: f,
-            name,
-            continent
-          });
-        });
-
-        loader.style.display = 'none';
-        svgEl.style.display = 'block';
-        startRound();
-      } catch (err) {
-        loader.textContent = 'Failed to load map data. Please check your connection and refresh.';
-      }
+      const img = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+      img.setAttribute('href', `https://flagcdn.com/w640/${currentCountry.iso2}.png`);
+      img.setAttribute('x', bbox.x);
+      img.setAttribute('y', bbox.y);
+      img.setAttribute('width', bbox.width);
+      img.setAttribute('height', bbox.height);
+      img.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+      img.setAttribute('clip-path', 'url(#targetClip)');
+      flagLayer.appendChild(img);
     }
 
     function renderIsolatedCountry(countryObj) {
       continentLayer.innerHTML = '';
+      flagLayer.innerHTML = '';
       targetLayer.innerHTML = '';
       continentBadge.classList.remove('visible');
 
-      const bounds = getFeatureBounds(countryObj);
+      const rawBounds = getFeatureBounds(countryObj);
+      const bounds = bordersToggle.checked ? expandBoundsForContext(rawBounds) : rawBounds;
       const project = createProjection(bounds);
-      const d = geometryToPath(countryObj.feature.geometry, project);
 
+      if (bordersToggle.checked) {
+        countries.forEach(c => {
+          if (c.name === countryObj.name) return;
+          const d = geometryToPath(c.feature.geometry, project);
+          if (!d) return;
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', d);
+          p.setAttribute('class', 'continent-country');
+          continentLayer.appendChild(p);
+        });
+      }
+
+      const d = geometryToPath(countryObj.feature.geometry, project);
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', d);
-      path.setAttribute('class', 'target-country');
+      path.setAttribute('class', `target-country${flagToggle.checked ? ' flag-mode' : ''}`);
       targetLayer.appendChild(path);
+
+      renderTargetFlag(d, path);
     }
 
     function renderContinentReveal(countryObj, isCorrect) {
       continentLayer.innerHTML = '';
+      flagLayer.innerHTML = '';
       targetLayer.innerHTML = '';
 
       const continentName = countryObj.continent;
@@ -524,13 +790,26 @@
         path.setAttribute('d', d);
 
         if (c.name === countryObj.name) {
-          path.setAttribute('class', `target-country ${isCorrect ? 'correct' : 'wrong'}`);
+          path.setAttribute(
+            'class',
+            `target-country ${isCorrect ? 'correct' : 'wrong'}${flagToggle.checked ? ' flag-mode' : ''}`
+          );
           targetLayer.appendChild(path);
+          renderTargetFlag(d, path);
         } else {
           path.setAttribute('class', 'continent-country');
           continentLayer.appendChild(path);
         }
       });
+    }
+
+    function reRenderCurrentState() {
+      if (!currentCountry) return;
+      if (answered) {
+        renderContinentReveal(currentCountry, lastWasCorrect);
+      } else {
+        renderIsolatedCountry(currentCountry);
+      }
     }
 
     function shuffle(arr) {
@@ -543,13 +822,24 @@
     }
 
     function startRound() {
+      if (!countries.length) return;
       answered = false;
       nextBtn.classList.remove('visible');
       feedbackText.textContent = 'Which country is highlighted?';
       feedbackText.className = 'feedback';
 
-      const pool = countries.filter(c => !currentCountry || c.name !== currentCountry.name);
+      let pool = countries.filter(c => !currentCountry || c.name !== currentCountry.name);
+      if (isFixedSession()) {
+        const unused = pool.filter(c => !usedInSession.has(c.name));
+        if (unused.length > 0) {
+          pool = unused;
+        }
+      }
+
       currentCountry = pool[Math.floor(Math.random() * pool.length)];
+      if (isFixedSession()) {
+        usedInSession.add(currentCountry.name);
+      }
 
       renderIsolatedCountry(currentCountry);
 
@@ -586,13 +876,13 @@
       answered = true;
 
       const isCorrect = selectedName === currentCountry.name;
+      lastWasCorrect = isCorrect;
       totalScore += 1;
       if (isCorrect) {
         correctScore += 1;
       }
 
-      correctCountEl.textContent = correctScore;
-      totalCountEl.textContent = totalScore;
+      updateScoreBoard();
 
       const buttons = optionsGrid.querySelectorAll('.option-btn');
       buttons.forEach(btn => {
@@ -613,11 +903,94 @@
       }
 
       renderContinentReveal(currentCountry, isCorrect);
+
+      if (isFixedSession() && totalScore >= getSessionLimit()) {
+        nextBtn.textContent = 'View Results →';
+      } else {
+        nextBtn.textContent = 'Next Country →';
+      }
+
       nextBtn.classList.add('visible');
       nextBtn.focus();
     }
 
-    nextBtn.addEventListener('click', startRound);
+    function showSessionSummary() {
+      const limit = getSessionLimit();
+      const pct = Math.round((correctScore / limit) * 100);
+      summaryText.innerHTML = `You scored <strong>${correctScore}</strong> out of <strong>${limit}</strong> (${pct}%).`;
+      gameContainer.style.display = 'none';
+      sessionSummary.classList.add('visible');
+    }
+
+    function resetSession() {
+      correctScore = 0;
+      totalScore = 0;
+      usedInSession.clear();
+      sessionSummary.classList.remove('visible');
+      gameContainer.style.display = 'flex';
+      updateScoreBoard();
+      startRound();
+    }
+
+    async function loadGeoData() {
+      try {
+        const res = await fetch('https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson');
+        if (!res.ok) throw new Error('Network error');
+        const data = await res.json();
+
+        const seenNames = new Set();
+        countries = [];
+
+        data.features.forEach(f => {
+          const rawName = f.properties && f.properties.name;
+          const continent = COUNTRY_CONTINENT[rawName];
+          if (!rawName || !continent || !f.geometry) return;
+
+          const name = DISPLAY_NAMES[rawName] || rawName;
+          if (seenNames.has(name)) return;
+          seenNames.add(name);
+
+          countries.push({
+            feature: f,
+            name,
+            continent,
+            iso2: COUNTRY_ISO2[name] || ''
+          });
+        });
+
+        loader.style.display = 'none';
+        svgEl.style.display = 'block';
+        updateScoreBoard();
+        startRound();
+      } catch (err) {
+        loader.textContent = 'Failed to load map data. Please check your connection and refresh.';
+      }
+    }
+
+    bordersToggle.addEventListener('change', reRenderCurrentState);
+    flagToggle.addEventListener('change', reRenderCurrentState);
+
+    fixedSessionToggle.addEventListener('change', () => {
+      sessionCountWrap.classList.toggle('hidden', !fixedSessionToggle.checked);
+      resetSession();
+    });
+
+    sessionLimitInput.addEventListener('change', () => {
+      sessionLimitInput.value = getSessionLimit();
+      if (isFixedSession()) {
+        resetSession();
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (isFixedSession() && totalScore >= getSessionLimit()) {
+        showSessionSummary();
+      } else {
+        startRound();
+      }
+    });
+
+    playAgainBtn.addEventListener('click', resetSession);
 
     loadGeoData();
   </script>
