@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>cost guesser</title>
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --panel: #111622;
+      --card: #1a2234;
+      --border: #2a3652;
+      --text: #f1f5f9;
+      --muted: #64748b;
+      --accent: #38bdf8;
+      --correct: #22c55e;
+      --close: #f59e0b;
+      --wrong: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+      gap: 20px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color 0.15s;
+    }
+
+    .back-link:hover {
+      color: var(--text);
+    }
+
+    .hud {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud strong {
+      color: var(--accent);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-top: 4px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .session-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      min-height: 36px;
+    }
+
+    .toggle-pill input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 38px;
+      height: 22px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .toggle-pill input[type="checkbox"]::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .toggle-pill input[type="checkbox"]:checked {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent);
+    }
+
+    .toggle-pill input[type="checkbox"]:checked::after {
+      transform: translateX(16px);
+      background: var(--accent);
+    }
+
+    .session-count-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .session-count-wrap.hidden {
+      display: none;
+    }
+
+    .num-input {
+      width: 72px;
+      min-height: 40px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    .num-input:focus {
+      border-color: var(--accent);
+    }
+
+    .toggles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .cat-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 46px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.94rem;
+      font-weight: 500;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .cat-toggle:has(input:checked) {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .cat-toggle input {
+      accent-color: var(--accent);
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #0a0d14;
+      border: none;
+      min-height: 46px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      opacity: 0.92;
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .error-msg {
+      color: var(--wrong);
+      font-size: 0.88rem;
+      min-height: 18px;
+    }
+
+    /* Game View */
+    .game-view, .summary-view {
+      display: none;
+    }
+
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cat-badge {
+      font-size: 0.82rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-name {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .item-unit {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .guess-form {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .dollar-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 14px;
+      gap: 6px;
+      transition: border-color 0.2s;
+    }
+
+    .dollar-wrap:focus-within {
+      border-color: var(--accent);
+    }
+
+    .dollar-sign {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .guess-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1.35rem;
+      font-weight: 700;
+      padding: 12px 4px;
+      outline: none;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-box {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      flex-direction: column;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .result-box.visible {
+      display: flex;
+    }
+
+    .result-headline {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .result-headline.great { color: var(--correct); }
+    .result-headline.close { color: var(--close); }
+    .result-headline.far { color: var(--wrong); }
+
+    .result-detail {
+      font-size: 0.96rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-detail strong {
+      color: var(--text);
+    }
+
+    .scoring-guide {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Summary View */
+    .summary-view {
+      text-align: center;
+      align-items: center;
+    }
+
+    .stats-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-box strong {
+      font-size: 1.35rem;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 560px) {
+      .toggles-grid,
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .guess-form {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="index.html" class="back-link">&larr; back</a>
+    <div class="hud" id="hud" style="display:none;">
+      <span>Points: <strong id="pointsStat">0</strong></span>
+      <span id="roundStatWrap">Round: <strong id="roundStat">1</strong></span>
+    </div>
+  </div>
+
+  <!-- Setup View -->
+  <div class="container" id="setupView">
+    <div>
+      <h1>cost guesser</h1>
+      <p class="subtitle">Guess everyday USA Midwest prices rounded to the nearest dollar.</p>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Session Length</span>
+      <div class="session-row">
+        <label class="toggle-pill">
+          <input type="checkbox" id="fixedSessionToggle" />
+          <span>Fixed Session</span>
+        </label>
+        <label class="session-count-wrap hidden" id="sessionCountWrap">
+          <span>Rounds:</span>
+          <input type="number" inputmode="numeric" pattern="[0-9]*" id="sessionLimitInput" class="num-input" min="1" max="40" value="10" />
+        </label>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Item Categories</span>
+      <div class="toggles-grid" id="categoryToggles">
+        <label class="cat-toggle"><span>Groceries</span><input type="checkbox" value="groceries" checked /></label>
+        <label class="cat-toggle"><span>Household &amp; Personal</span><input type="checkbox" value="household" checked /></label>
+        <label class="cat-toggle"><span>Dining &amp; Coffee</span><input type="checkbox" value="dining" checked /></label>
+        <label class="cat-toggle"><span>Transport &amp; Gas</span><input type="checkbox" value="transport" checked /></label>
+        <label class="cat-toggle"><span>Entertainment &amp; Tech</span><input type="checkbox" value="entertainment" checked /></label>
+      </div>
+    </div>
+
+    <div class="error-msg" id="setupError"></div>
+    <button type="button" class="btn" id="startBtn">Start Game</button>
+  </div>
+
+  <!-- Game View -->
+  <div class="container game-view" id="gameView">
+    <div class="stage-header">
+      <span class="cat-badge" id="itemCategory">Category</span>
+      <button type="button" class="btn btn-secondary" id="settingsBtn" style="min-height:36px; padding:6px 14px; font-size:0.84rem;">Settings</button>
+    </div>
+
+    <div class="item-card">
+      <div class="item-name" id="itemName">Loading...</div>
+      <div class="item-unit" id="itemUnit"></div>
+    </div>
+
+    <form class="guess-form" id="guessForm" autocomplete="off">
+      <div class="dollar-wrap">
+        <span class="dollar-sign">$</span>
+        <input
+          type="number"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          id="guessInput"
+          class="guess-input"
+          min="0"
+          step="1"
+          placeholder="0"
+          required
+        />
+      </div>
+      <button type="submit" class="btn" id="submitGuessBtn">Guess Price</button>
+    </form>
+
+    <div class="result-box" id="resultBox">
+      <div class="result-headline" id="resultHeadline">Exact!</div>
+      <div class="result-detail" id="resultDetail"></div>
+      <button type="button" class="btn" id="nextBtn">Next Item &rarr;</button>
+    </div>
+
+    <div class="scoring-guide">
+      Exact: 10 pts &bull; Within $1: 8 pts &bull; Within $2: 6 pts &bull; Within 25%: 4 pts &bull; Within 50%: 2 pts
+    </div>
+  </div>
+
+  <!-- Summary View -->
+  <div class="container summary-view" id="summaryView">
+    <h1>Session Complete!</h1>
+    <p class="subtitle" id="summarySubtitle">Here is how close your Midwest price guesses were.</p>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <span>Total Points</span>
+        <strong id="finalPoints">0</strong>
+      </div>
+      <div class="stat-box">
+        <span>Exact Guesses</span>
+        <strong id="finalExact">0</strong>
+      </div>
+      <div class="stat-box">
+        <span>Avg Difference</span>
+        <strong id="finalAvgDiff">$0</strong>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:12px; width:100%;">
+      <button type="button" class="btn" id="playAgainBtn" style="flex:1;">Play Again</button>
+      <button type="button" class="btn btn-secondary" id="changeSettingsBtn" style="flex:1;">Change Settings</button>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORY_LABELS = {
+      groceries: 'Groceries',
+      household: 'Household & Personal',
+      dining: 'Dining & Coffee',
+      transport: 'Transport & Gas',
+      entertainment: 'Entertainment & Tech'
+    };
+
+    // Everyday USA Midwest prices rounded to the nearest whole dollar
+    const ITEMS = [
+      // Groceries
+      { name: 'Gallon of Whole Milk', unit: '1 gallon jug, grocery store brand', price: 4, category: 'groceries' },
+      { name: 'Dozen Large Eggs', unit: '12-count carton, Grade A large', price: 4, category: 'groceries' },
+      { name: 'Loaf of Sandwich Bread', unit: '20 oz white or wheat loaf', price: 3, category: 'groceries' },
+      { name: 'Ground Beef (80/20)', unit: '1 pound package', price: 6, category: 'groceries' },
+      { name: 'Boneless Chicken Breast', unit: '1 pound family pack', price: 4, category: 'groceries' },
+      { name: 'Salted Butter', unit: '1 pound box (4 sticks)', price: 5, category: 'groceries' },
+      { name: 'Bananas', unit: '1 bunch (~3 lbs)', price: 2, category: 'groceries' },
+      { name: 'Bag of Potato Chips', unit: '8 oz family-size bag', price: 5, category: 'groceries' },
+
+      // Household & Personal
+      { name: 'Laundry Detergent', unit: '92 oz liquid bottle (~64 loads)', price: 13, category: 'household' },
+      { name: 'Paper Towels', unit: '6-roll pack', price: 11, category: 'household' },
+      { name: 'Toilet Paper', unit: '12 mega-roll pack', price: 14, category: 'household' },
+      { name: 'Dish Soap', unit: '18 oz bottle', price: 4, category: 'household' },
+      { name: 'Tube of Toothpaste', unit: '4.8 oz standard tube', price: 4, category: 'household' },
+      { name: 'Trash Bags', unit: '13-gallon kitchen bags, 45-count box', price: 10, category: 'household' },
+      { name: 'Shampoo', unit: '12.6 oz bottle', price: 6, category: 'household' },
+      { name: 'Box of Adhesive Bandages', unit: '60-count assorted pack', price: 5, category: 'household' },
+
+      // Dining & Coffee
+      { name: 'Medium Hot Coffee', unit: '12 oz brewed coffee at a cafe', price: 3, category: 'dining' },
+      { name: 'Iced Caramel Latte', unit: '16 oz medium coffee shop drink', price: 6, category: 'dining' },
+      { name: 'Fast-Food Cheeseburger Meal', unit: 'Burger, medium fries, and drink', price: 11, category: 'dining' },
+      { name: 'Carryout 1-Topping Pizza', unit: 'Large 14-inch pizza', price: 14, category: 'dining' },
+      { name: 'Burrito Bowl', unit: 'Fast-casual chicken bowl', price: 11, category: 'dining' },
+      { name: 'Footlong Deli Sub', unit: '12-inch cold cut sandwich', price: 10, category: 'dining' },
+      { name: 'Sit-Down Diner Breakfast', unit: '2 eggs, bacon, hash browns, and toast', price: 13, category: 'dining' },
+      { name: 'Scoop of Ice Cream', unit: 'Single waffle cone at a local shop', price: 5, category: 'dining' },
+
+      // Transport & Gas
+      { name: 'Regular Unleaded Gas', unit: '1 gallon at a Midwest pump', price: 3, category: 'transport' },
+      { name: 'Full Tank of Gas', unit: '14 gallons of regular unleaded', price: 42, category: 'transport' },
+      { name: 'Automatic Car Wash', unit: 'Basic exterior drive-through wash', price: 10, category: 'transport' },
+      { name: 'Conventional Oil Change', unit: 'Standard service shop oil & filter', price: 55, category: 'transport' },
+      { name: 'Windshield Wiper Blades', unit: 'Single 22-inch replacement blade', price: 22, category: 'transport' },
+      { name: 'City Bus Day Pass', unit: 'Unlimited 1-day local transit pass', price: 5, category: 'transport' },
+      { name: 'Gallon of Washer Fluid', unit: '1 gallon winter-grade jug', price: 5, category: 'transport' },
+      { name: 'Airport Rideshare Trip', unit: '20-minute standard ride', price: 32, category: 'transport' },
+
+      // Entertainment & Tech
+      { name: 'Evening Movie Ticket', unit: '1 adult standard 2D ticket', price: 13, category: 'entertainment' },
+      { name: 'Large Movie Popcorn', unit: 'Theater concession tub', price: 10, category: 'entertainment' },
+      { name: 'Ad-Free Streaming Plan', unit: '1 month standard subscription', price: 16, category: 'entertainment' },
+      { name: 'New Paperback Book', unit: 'Standard trade paperback at a bookstore', price: 18, category: 'entertainment' },
+      { name: 'USB-C Charging Cable', unit: '6-foot braided cable at retail store', price: 15, category: 'entertainment' },
+      { name: 'New Console Video Game', unit: 'Standard edition release', price: 70, category: 'entertainment' },
+      { name: 'AA Batteries', unit: '8-pack alkaline batteries', price: 10, category: 'entertainment' },
+      { name: 'Bowling Game + Shoes', unit: '1 game and shoe rental per person', price: 12, category: 'entertainment' }
+    ];
+
+    const hudEl = document.getElementById('hud');
+    const pointsStatEl = document.getElementById('pointsStat');
+    const roundStatWrap = document.getElementById('roundStatWrap');
+
+    const setupView = document.getElementById('setupView');
+    const gameView = document.getElementById('gameView');
+    const summaryView = document.getElementById('summaryView');
+
+    const fixedSessionToggle = document.getElementById('fixedSessionToggle');
+    const sessionCountWrap = document.getElementById('sessionCountWrap');
+    const sessionLimitInput = document.getElementById('sessionLimitInput');
+    const setupError = document.getElementById('setupError');
+    const startBtn = document.getElementById('startBtn');
+
+    const itemCategoryEl = document.getElementById('itemCategory');
+    const itemNameEl = document.getElementById('itemName');
+    const itemUnitEl = document.getElementById('itemUnit');
+    const settingsBtn = document.getElementById('settingsBtn');
+
+    const guessForm = document.getElementById('guessForm');
+    const guessInput = document.getElementById('guessInput');
+    const submitGuessBtn = document.getElementById('submitGuessBtn');
+
+    const resultBox = document.getElementById('resultBox');
+    const resultHeadline = document.getElementById('resultHeadline');
+    const resultDetail = document.getElementById('resultDetail');
+    const nextBtn = document.getElementById('nextBtn');
+
+    const finalPointsEl = document.getElementById('finalPoints');
+    const finalExactEl = document.getElementById('finalExact');
+    const finalAvgDiffEl = document.getElementById('finalAvgDiff');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const changeSettingsBtn = document.getElementById('changeSettingsBtn');
+
+    let enabledCategories = [];
+    let isFixed = false;
+    let sessionLimit = 10;
+    let currentRound = 0;
+    let totalPoints = 0;
+    let exactCount = 0;
+    let totalDiff = 0;
+    let usedItems = new Set();
+    let currentItem = null;
+    let roundAnswered = false;
+
+    function getSessionLimit() {
+      const val = parseInt(sessionLimitInput.value, 10);
+      if (isNaN(val) || val < 1) return 10;
+      return Math.min(val, 40);
+    }
+
+    function updateHud() {
+      pointsStatEl.textContent = String(totalPoints);
+      if (isFixed) {
+        roundStatWrap.innerHTML = `Round: <strong>${currentRound} / ${sessionLimit}</strong>`;
+      } else {
+        roundStatWrap.innerHTML = `Round: <strong>${currentRound}</strong>`;
+      }
+    }
+
+    function scoreGuess(guess, actual) {
+      const diff = Math.abs(guess - actual);
+      if (diff === 0) return { pts: 10, label: 'Exact match!', tone: 'great' };
+      if (diff === 1) return { pts: 8, label: 'Spot on!', tone: 'great' };
+      if (diff <= 2) return { pts: 6, label: 'Very close!', tone: 'close' };
+      if (diff <= Math.max(3, Math.round(actual * 0.25))) return { pts: 4, label: 'Close!', tone: 'close' };
+      if (diff <= Math.max(5, Math.round(actual * 0.5))) return { pts: 2, label: 'In the ballpark', tone: 'close' };
+      return { pts: 0, label: 'Way off', tone: 'far' };
+    }
+
+    function startGame() {
+      const checked = Array.from(
+        document.querySelectorAll('#categoryToggles input:checked')
+      ).map(i => i.value);
+
+      if (checked.length === 0) {
+        setupError.textContent = 'Please select at least one category.';
+        return;
+      }
+
+      setupError.textContent = '';
+      enabledCategories = checked;
+      isFixed = fixedSessionToggle.checked;
+      sessionLimit = getSessionLimit();
+      sessionLimitInput.value = String(sessionLimit);
+
+      currentRound = 0;
+      totalPoints = 0;
+      exactCount = 0;
+      totalDiff = 0;
+      usedItems.clear();
+
+      setupView.style.display = 'none';
+      summaryView.style.display = 'none';
+      gameView.style.display = 'flex';
+      hudEl.style.display = 'flex';
+
+      loadNextRound();
+    }
+
+    function loadNextRound() {
+      currentRound += 1;
+      roundAnswered = false;
+      resultBox.classList.remove('visible');
+      guessInput.disabled = false;
+      submitGuessBtn.disabled = false;
+      guessInput.value = '';
+
+      let pool = ITEMS.filter(item => enabledCategories.includes(item.category));
+      const unused = pool.filter(item => !usedItems.has(item.name));
+      if (unused.length > 0) {
+        pool = unused;
+      } else {
+        usedItems.clear();
+      }
+
+      currentItem = pool[Math.floor(Math.random() * pool.length)];
+      usedItems.add(currentItem.name);
+
+      itemCategoryEl.textContent = CATEGORY_LABELS[currentItem.category];
+      itemNameEl.textContent = currentItem.name;
+      itemUnitEl.textContent = currentItem.unit;
+
+      updateHud();
+      guessInput.focus();
+    }
+
+    function handleGuessSubmit(e) {
+      e.preventDefault();
+      if (roundAnswered || !currentItem) return;
+
+      const raw = guessInput.value.trim();
+      if (raw === '') return;
+
+      const guess = Math.max(0, Math.round(Number(raw)));
+      if (isNaN(guess)) return;
+
+      roundAnswered = true;
+      guessInput.disabled = true;
+      submitGuessBtn.disabled = true;
+
+      const diff = Math.abs(guess - currentItem.price);
+      const { pts, label, tone } = scoreGuess(guess, currentItem.price);
+
+      totalPoints += pts;
+      totalDiff += diff;
+      if (diff === 0) exactCount += 1;
+
+      updateHud();
+
+      resultHeadline.textContent = `${label} (+${pts} pts)`;
+      resultHeadline.className = `result-headline ${tone}`;
+      resultDetail.innerHTML = `Actual price: <strong>$${currentItem.price}</strong> &bull; Your guess: <strong>$${guess}</strong> (${diff === 0 ? 'exact' : `$${diff} off`})`;
+
+      if (isFixed && currentRound >= sessionLimit) {
+        nextBtn.textContent = 'View Results →';
+      } else {
+        nextBtn.textContent = 'Next Item →';
+      }
+
+      resultBox.classList.add('visible');
+      nextBtn.focus();
+    }
+
+    function showSummary() {
+      gameView.style.display = 'none';
+      summaryView.style.display = 'flex';
+      finalPointsEl.textContent = String(totalPoints);
+      finalExactEl.textContent = `${exactCount} / ${sessionLimit}`;
+      const avg = (totalDiff / sessionLimit).toFixed(1);
+      finalAvgDiffEl.textContent = `$${avg}`;
+    }
+
+    function returnToSettings() {
+      gameView.style.display = 'none';
+      summaryView.style.display = 'none';
+      hudEl.style.display = 'none';
+      setupView.style.display = 'flex';
+    }
+
+    fixedSessionToggle.addEventListener('change', () => {
+      sessionCountWrap.classList.toggle('hidden', !fixedSessionToggle.checked);
+    });
+
+    startBtn.addEventListener('click', startGame);
+    guessForm.addEventListener('submit', handleGuessSubmit);
+    nextBtn.addEventListener('click', () => {
+      if (isFixed && currentRound >= sessionLimit) {
+        showSummary();
+      } else {
+        loadNextRound();
+      }
+    });
+    settingsBtn.addEventListener('click', returnToSettings);
+    playAgainBtn.addEventListener('click', startGame);
+    changeSettingsBtn.addEventListener('click', returnToSettings);
+  </script>
+</body>
+</html>
