@@ -397,6 +397,7 @@
   <div class="topbar">
     <a href="index.html" class="back-link">&larr; back</a>
     <div class="score-board">
+      <span>Points: <strong id="pointsCount">0</strong></span>
       <span>Correct: <strong id="correctCount">0</strong></span>
       <span id="totalLabel">Total: <strong id="totalCount">0</strong></span>
     </div>
@@ -406,11 +407,11 @@
     <div class="toggle-group">
       <label class="toggle-pill">
         <input type="checkbox" id="bordersToggle" />
-        <span>Show Borders</span>
+        <span>Show Borders (-3 pts)</span>
       </label>
       <label class="toggle-pill">
         <input type="checkbox" id="flagToggle" />
-        <span>Show Flag</span>
+        <span>Show Flag (-3 pts)</span>
       </label>
     </div>
 
@@ -576,6 +577,7 @@
     const feedbackText = document.getElementById('feedbackText');
     const nextBtn = document.getElementById('nextBtn');
     const optionsGrid = document.getElementById('optionsGrid');
+    const pointsCountEl = document.getElementById('pointsCount');
     const correctCountEl = document.getElementById('correctCount');
     const totalLabelEl = document.getElementById('totalLabel');
     const gameContainer = document.getElementById('gameContainer');
@@ -593,12 +595,18 @@
     const HEIGHT = 390;
     const PADDING = 36;
 
+    const BASE_POINTS = 10;
+    const HELPER_PENALTY = 3;
+
     let countries = [];
     let currentCountry = null;
+    let sessionPoints = 0;
     let correctScore = 0;
     let totalScore = 0;
     let answered = false;
     let lastWasCorrect = false;
+    let usedBordersThisRound = false;
+    let usedFlagThisRound = false;
     let usedInSession = new Set();
 
     function isFixedSession() {
@@ -611,7 +619,15 @@
       return Math.min(val, 150);
     }
 
+    function getRoundWorth() {
+      let pts = BASE_POINTS;
+      if (usedBordersThisRound) pts -= HELPER_PENALTY;
+      if (usedFlagThisRound) pts -= HELPER_PENALTY;
+      return Math.max(0, pts);
+    }
+
     function updateScoreBoard() {
+      pointsCountEl.textContent = sessionPoints;
       correctCountEl.textContent = correctScore;
       if (isFixedSession()) {
         totalLabelEl.innerHTML = `Round: <strong>${totalScore} / ${getSessionLimit()}</strong>`;
@@ -824,8 +840,13 @@
     function startRound() {
       if (!countries.length) return;
       answered = false;
+      usedBordersThisRound = false;
+      usedFlagThisRound = false;
+      bordersToggle.checked = false;
+      flagToggle.checked = false;
+
       nextBtn.classList.remove('visible');
-      feedbackText.textContent = 'Which country is highlighted?';
+      feedbackText.textContent = `Which country is highlighted? (Worth ${getRoundWorth()} pts)`;
       feedbackText.className = 'feedback';
 
       let pool = countries.filter(c => !currentCountry || c.name !== currentCountry.name);
@@ -878,8 +899,10 @@
       const isCorrect = selectedName === currentCountry.name;
       lastWasCorrect = isCorrect;
       totalScore += 1;
+      const earned = isCorrect ? getRoundWorth() : 0;
       if (isCorrect) {
         correctScore += 1;
+        sessionPoints += earned;
       }
 
       updateScoreBoard();
@@ -895,10 +918,10 @@
       });
 
       if (isCorrect) {
-        feedbackText.textContent = `Right! That is ${currentCountry.name} (${currentCountry.continent}).`;
+        feedbackText.textContent = `Right! That is ${currentCountry.name} (${currentCountry.continent}). +${earned} pts`;
         feedbackText.className = 'feedback correct';
       } else {
-        feedbackText.textContent = `Wrong! That was ${currentCountry.name} (${currentCountry.continent}).`;
+        feedbackText.textContent = `Wrong! That was ${currentCountry.name} (${currentCountry.continent}). +0 pts`;
         feedbackText.className = 'feedback wrong';
       }
 
@@ -917,12 +940,13 @@
     function showSessionSummary() {
       const limit = getSessionLimit();
       const pct = Math.round((correctScore / limit) * 100);
-      summaryText.innerHTML = `You scored <strong>${correctScore}</strong> out of <strong>${limit}</strong> (${pct}%).`;
+      summaryText.innerHTML = `You earned <strong>${sessionPoints}</strong> points (${correctScore} / ${limit} correct, ${pct}%).`;
       gameContainer.style.display = 'none';
       sessionSummary.classList.add('visible');
     }
 
     function resetSession() {
+      sessionPoints = 0;
       correctScore = 0;
       totalScore = 0;
       usedInSession.clear();
@@ -967,8 +991,21 @@
       }
     }
 
-    bordersToggle.addEventListener('change', reRenderCurrentState);
-    flagToggle.addEventListener('change', reRenderCurrentState);
+    bordersToggle.addEventListener('change', () => {
+      if (!answered && bordersToggle.checked) {
+        usedBordersThisRound = true;
+        feedbackText.textContent = `Which country is highlighted? (Worth ${getRoundWorth()} pts)`;
+      }
+      reRenderCurrentState();
+    });
+
+    flagToggle.addEventListener('change', () => {
+      if (!answered && flagToggle.checked) {
+        usedFlagThisRound = true;
+        feedbackText.textContent = `Which country is highlighted? (Worth ${getRoundWorth()} pts)`;
+      }
+      reRenderCurrentState();
+    });
 
     fixedSessionToggle.addEventListener('change', () => {
       sessionCountWrap.classList.toggle('hidden', !fixedSessionToggle.checked);
