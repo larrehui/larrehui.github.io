@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mystery city/country</title>
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --panel: #111622;
+      --card: #1a2234;
+      --border: #2a3652;
+      --text: #f1f5f9;
+      --muted: #64748b;
+      --accent: #38bdf8;
+      --correct: #22c55e;
+      --wrong: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 20px;
+      gap: 20px;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      transition: color 0.15s;
+    }
+
+    .back-link:hover {
+      color: var(--text);
+    }
+
+    .hud {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud strong {
+      color: var(--accent);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-top: 4px;
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .seg-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      flex: 1;
+      min-width: 90px;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seg-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .seg-btn:hover:not(.active) {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .num-input {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      width: 100%;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .num-input:focus {
+      border-color: var(--accent);
+    }
+
+    .toggles-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .cat-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .cat-toggle:has(input:checked) {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .cat-toggle input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #0a0d14;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      opacity: 0.92;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .error-msg {
+      color: var(--wrong);
+      font-size: 0.88rem;
+      min-height: 18px;
+    }
+
+    /* Game View */
+    .game-view, .win-view {
+      display: none;
+    }
+
+    .stage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stage-tag {
+      font-size: 0.85rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .goal-bar-wrap {
+      width: 100%;
+      height: 8px;
+      background: var(--card);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .goal-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--correct));
+      transition: width 0.3s ease;
+    }
+
+    .clues-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .clue-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .clue-cat {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .clue-text {
+      font-size: 1.02rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .clue-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .clue-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .option-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      transform: translateY(-1px);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-btn.correct {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: var(--correct);
+      color: #dcfce7;
+    }
+
+    .option-btn.wrong {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--wrong);
+      color: #fee2e2;
+      opacity: 0.65;
+    }
+
+    .feedback-row {
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .feedback {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .feedback.correct { color: var(--correct); }
+    .feedback.wrong { color: var(--wrong); }
+
+    /* Win View */
+    .win-view {
+      text-align: center;
+      align-items: center;
+    }
+
+    .win-stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-box strong {
+      font-size: 1.35rem;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 620px) {
+      .setup-grid,
+      .toggles-grid,
+      .options-grid,
+      .win-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a href="index.html" class="back-link">&larr; back</a>
+    <div class="hud" id="hud" style="display:none;">
+      <span>Score: <strong id="scoreStat">0</strong> / <strong id="goalStat">100</strong></span>
+      <span>Stage: <strong id="stageStat">1</strong></span>
+    </div>
+  </div>
+
+  <!-- Setup View -->
+  <div class="container" id="setupView">
+    <div>
+      <h1>mystery city/country</h1>
+      <p class="subtitle">Read the clues and guess the mystery place before you run out of points.</p>
+    </div>
+
+    <div class="setup-grid">
+      <div class="field">
+        <span class="field-label">Places to Guess</span>
+        <div class="seg-group" id="modeGroup">
+          <button type="button" class="seg-btn active" data-val="both">Both</button>
+          <button type="button" class="seg-btn" data-val="country">Countries</button>
+          <button type="button" class="seg-btn" data-val="city">Cities</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Difficulty</span>
+        <div class="seg-group" id="diffGroup">
+          <button type="button" class="seg-btn active" data-val="easy">Easy</button>
+          <button type="button" class="seg-btn" data-val="medium">Medium</button>
+          <button type="button" class="seg-btn" data-val="hard">Hard</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="maxCluesInput">Max Clues Per Stage (1–6)</label>
+        <input type="number" id="maxCluesInput" class="num-input" min="1" max="6" value="3" />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="goalInput">Points Goal to Win</label>
+        <input type="number" id="goalInput" class="num-input" min="20" max="500" step="10" value="100" />
+      </div>
+
+      <div class="field full">
+        <span class="field-label">Clue Categories</span>
+        <div class="toggles-grid" id="categoryToggles">
+          <label class="cat-toggle"><span>Culture</span><input type="checkbox" value="culture" checked /></label>
+          <label class="cat-toggle"><span>Money</span><input type="checkbox" value="money" checked /></label>
+          <label class="cat-toggle"><span>Language</span><input type="checkbox" value="language" checked /></label>
+          <label class="cat-toggle"><span>Weather</span><input type="checkbox" value="weather" checked /></label>
+          <label class="cat-toggle"><span>Landmarks</span><input type="checkbox" value="landmarks" checked /></label>
+          <label class="cat-toggle"><span>Flag Colors &amp; Symbols</span><input type="checkbox" value="flag" checked /></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="error-msg" id="setupError"></div>
+    <button type="button" class="btn" id="startBtn">Start Game</button>
+  </div>
+
+  <!-- Game View -->
+  <div class="container game-view" id="gameView">
+    <div class="stage-header">
+      <span class="stage-tag" id="stageTypeTag">Mystery Place</span>
+      <button type="button" class="btn btn-secondary" id="newSetupBtn" style="padding:6px 12px; font-size:0.82rem;">Settings</button>
+    </div>
+
+    <div class="goal-bar-wrap" aria-label="Progress toward points goal">
+      <div class="goal-bar-fill" id="goalBarFill"></div>
+    </div>
+
+    <div class="clues-list" id="cluesList"></div>
+
+    <div class="clue-actions">
+      <span class="clue-meta" id="clueMeta">Clue 1 of 3 &bull; Stage value: 20 pts</span>
+      <button type="button" class="btn btn-secondary" id="moreClueBtn">Get Another Clue (-5 pts)</button>
+    </div>
+
+    <div class="options-grid" id="optionsGrid"></div>
+
+    <div class="feedback-row">
+      <div class="feedback" id="feedbackText"></div>
+      <button type="button" class="btn" id="nextStageBtn" style="display:none;">Next Stage &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Win View -->
+  <div class="container win-view" id="winView">
+    <h1>You Win!</h1>
+    <p class="subtitle" id="winSubtitle">You reached the points goal!</p>
+
+    <div class="win-stats">
+      <div class="stat-box">
+        <span>Final Score</span>
+        <strong id="winScore">100</strong>
+      </div>
+      <div class="stat-box">
+        <span>Stages Solved</span>
+        <strong id="winStages">5</strong>
+      </div>
+      <div class="stat-box">
+        <span>Wrong Guesses</span>
+        <strong id="winWrong">0</strong>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:12px; width:100%;">
+      <button type="button" class="btn" id="playAgainBtn" style="flex:1;">Play Again</button>
+      <button type="button" class="btn btn-secondary" id="backSetupBtn" style="flex:1;">Change Settings</button>
+    </div>
+  </div>
+
+  <script>
+    const PLACES = [
+      // COUNTRIES
+      {
+        name: 'Japan', type: 'country', country: 'Japan',
+        clues: {
+          culture: {
+            easy: 'People here enjoy sushi, comic books, and bowing when they meet.',
+            medium: 'Traditional tea ceremonies and origami thrive alongside modern animation and video games.',
+            hard: 'Centuries-old etiquette, seasonal cherry blossom viewings, and minimalist aesthetics shape daily life.'
+          },
+          money: {
+            easy: 'Shoppers pay with coins and bills called yen.',
+            medium: 'The local currency is the yen, and many coins have a hole in the center.',
+            hard: 'Its monetary unit, the yen, ranks among the most heavily traded currencies in global finance.'
+          },
+          language: {
+            easy: 'People speak a language written with three different sets of characters.',
+            medium: 'Its main language uses pictographs borrowed from neighbors along with two phonetic scripts.',
+            hard: 'The native tongue features honorific speech levels and three distinct writing systems.'
+          },
+          weather: {
+            easy: 'It has four seasons, with snowy winters in the north and warm summers.',
+            medium: 'Spring brings mild rain and blossoms, while late summer can bring strong coastal typhoons.',
+            hard: 'A humid subtropical south contrasts with heavy winter snowfall along its mountainous northern spine.'
+          },
+          landmarks: {
+            easy: 'A tall, snow-topped volcano rises near its largest city.',
+            medium: 'A symmetrical, snow-capped volcanic cone overlooks ancient wooden temples and bullet-train lines.',
+            hard: 'An iconic stratovolcano and vermilion shrine gates standing in tidal waters define its scenery.'
+          },
+          flag: {
+            easy: 'The flag is pure white with one bright red circle in the middle.',
+            medium: 'Its banner shows a single crimson disc centered on a plain white background.',
+            hard: 'A stark white field bears a centered red sun disc symbolizing the dawn.'
+          }
+        }
+      },
+      {
+        name: 'Brazil', type: 'country', country: 'Brazil',
+        clues: {
+          culture: {
+            easy: 'People love playing soccer and dancing at colorful street parades.',
+            medium: 'Samba music, lively carnival parades, and a deep passion for football unite the nation.',
+            hard: 'Afro-Indigenous rhythms, capoeira martial arts, and vibrant annual street festivals define its identity.'
+          },
+          money: {
+            easy: 'People spend money called the real.',
+            medium: 'Prices at stores are listed in the real, marked with the symbol R$.',
+            hard: 'Its currency, the real, features native wildlife such as macaws and jaguars on banknotes.'
+          },
+          language: {
+            easy: 'Almost everyone here speaks Portuguese.',
+            medium: 'It is the largest country in the Americas where Portuguese is the main language.',
+            hard: 'Unlike its Spanish-speaking neighbors, its official tongue stems from Iberian Lusitanian roots.'
+          },
+          weather: {
+            easy: 'Most of the country is warm and sunny all year, with heavy rain in the jungle.',
+            medium: 'Tropical heat and afternoon downpours feed a massive river basin in the north.',
+            hard: 'Equatorial humidity dominates the interior rainforest while the southeast enjoys milder subtropical winters.'
+          },
+          landmarks: {
+            easy: 'A giant stone statue with wide open arms stands on top of a mountain.',
+            medium: 'A towering Art Deco statue overlooks a curved bay and lush rainforest peaks.',
+            hard: 'A monumental hilltop figure gazes over a granite-ringed harbor near the world’s largest river basin.'
+          },
+          flag: {
+            easy: 'The flag is green with a big yellow diamond and a blue circle.',
+            medium: 'A bright yellow rhombus sits on green, holding a starry blue globe.',
+            hard: 'A verdant field encloses a golden diamond and a celestial sphere crossed by a motto banner.'
+          }
+        }
+      },
+      {
+        name: 'Egypt', type: 'country', country: 'Egypt',
+        clues: {
+          culture: {
+            easy: 'Long ago, kings called pharaohs ruled here and built huge stone tombs.',
+            medium: 'Ancient traditions blend with busy street markets, mint tea, and storytelling.',
+            hard: 'Millennia of pharaonic heritage meet modern Arabic hospitality along a fertile river valley.'
+          },
+          money: {
+            easy: 'The money used in shops is called the pound.',
+            medium: 'Visitors pay with the local pound, which features ancient temples on its bills.',
+            hard: 'Its currency, the pound, displays Islamic mosques on one side and antiquity carvings on the reverse.'
+          },
+          language: {
+            easy: 'People speak Arabic, and ancient writings used picture signs.',
+            medium: 'Modern Arabic is spoken daily, while ancient monuments display carved picture symbols.',
+            hard: 'A widely understood Arabic dialect is spoken today, successor to the script of ancient scribes.'
+          },
+          weather: {
+            easy: 'It is very hot and dry, with sunny skies almost every day.',
+            medium: 'Vast golden deserts receive little rain, though breezes cool the northern coast.',
+            hard: 'An arid desert climate dominates, moderated only slightly by Mediterranean air along its delta.'
+          },
+          landmarks: {
+            easy: 'Three giant triangle-shaped stone tombs stand in the sand near a stone lion.',
+            medium: 'Ancient pointed stone tombs and a carved limestone guardian rise above the desert edge.',
+            hard: 'Monumental limestone tombs from the Old Kingdom stand beside a colossal mythical guardian.'
+          },
+          flag: {
+            easy: 'The flag has red, white, and black stripes with a gold bird in the center.',
+            medium: 'Three horizontal bands of red, white, and black carry a golden eagle in the middle.',
+            hard: 'A horizontal tricolor of red, white, and black is charged with a golden heraldic eagle.'
+          }
+        }
+      },
+      {
+        name: 'France', type: 'country', country: 'France',
+        clues: {
+          culture: {
+            easy: 'Bakers make long crusty loaves of bread and flaky pastries every morning.',
+            medium: 'Art museums, sidewalk cafes, and world-famous cooking are a big part of daily life.',
+            hard: 'Gastronomy, haute couture, and philosophical café culture remain central to its civic pride.'
+          },
+          money: {
+            easy: 'People use the euro to buy food and gifts.',
+            medium: 'Like many neighbors in Western Europe, it uses the euro for all purchases.',
+            hard: 'It adopted the shared European single currency, replacing its historic franc.'
+          },
+          language: {
+            easy: 'The main language is famous for words like "bonjour" and "merci."',
+            medium: 'A Romance language spoken on five continents is its official national tongue.',
+            hard: 'Its Romance language, guarded by an official academy, was once the tongue of European diplomacy.'
+          },
+          weather: {
+            easy: 'Summers are warm, winters are cool, and the southern coast is sunny.',
+            medium: 'Gentle ocean winds keep the west mild, while high snowy peaks line the southeast.',
+            hard: 'Oceanic, continental, and Mediterranean climates meet between Atlantic shores and alpine borders.'
+          },
+          landmarks: {
+            easy: 'A tall iron tower and a glass pyramid outside a huge art museum are famous sights.',
+            medium: 'A lattice-iron spire and a grand Gothic cathedral on a river island draw millions.',
+            hard: 'A nineteenth-century wrought-iron tower and a gilded baroque palace symbolize its royal and modern eras.'
+          },
+          flag: {
+            easy: 'The flag has three upright stripes: blue, white, and red.',
+            medium: 'Three equal vertical bands of blue, white, and red fly side by side.',
+            hard: 'A vertical tricolor of royal blue, white, and crimson became an emblem of republican ideals.'
+          }
+        }
+      },
+      {
+        name: 'Canada', type: 'country', country: 'Canada',
+        clues: {
+          culture: {
+            easy: 'Kids love playing ice hockey, and families pour sweet tree syrup on pancakes.',
+            medium: 'Ice hockey, polite greetings, and outdoor camping in deep forests are cherished traditions.',
+            hard: 'A multicultural mosaic shaped by Indigenous roots, winter sports, and vast wilderness defines it.'
+          },
+          money: {
+            easy: 'People pay with colorful plastic bills and a gold-colored one-dollar coin.',
+            medium: 'Its dollar uses polymer banknotes and coins nicknamed after a diving waterbird.',
+            hard: 'Its decimal dollar circulates on durable polymer notes featuring national leaders and wildlife.'
+          },
+          language: {
+            easy: 'Signs and food boxes are written in both English and French.',
+            medium: 'Two official languages—English and French—appear together on government signs.',
+            hard: 'Official bilingualism pairs English and French alongside dozens of recognized Indigenous tongues.'
+          },
+          weather: {
+            easy: 'Winters are long and snowy, while summers are warm and bright.',
+            medium: 'Cold Arctic air brings heavy snow for months, followed by crisp, sunny autumns.',
+            hard: 'Subarctic winters grip the northern tundra while temperate coasts and continental prairies vary widely.'
+          },
+          landmarks: {
+            easy: 'Giant roaring waterfalls sit on its southern border, and a tall needle tower rises in the east.',
+            medium: 'Thundering horseshoe waterfalls and turquoise mountain lakes framed by jagged peaks attract hikers.',
+            hard: 'Glacial-fed alpine lakes in a western mountain chain and massive border cataracts mark its geography.'
+          },
+          flag: {
+            easy: 'The flag is red and white with a big red leaf in the center.',
+            medium: 'Two red side bars frame a white square holding an eleven-pointed leaf.',
+            hard: 'A red-white-red pale bears a stylized crimson maple leaf at its heart.'
+          }
+        }
+      },
+      {
+        name: 'Australia', type: 'country', country: 'Australia',
+        clues: {
+          culture: {
+            easy: 'Families love backyard barbecues, surfing at the beach, and watching kangaroos.',
+            medium: 'Beach life, outdoor sports, and ancient Indigenous dreamtime stories shape the culture.',
+            hard: 'Laid-back coastal living coexists with the world’s oldest continuous Indigenous storytelling traditions.'
+          },
+          money: {
+            easy: 'People spend colorful plastic dollars that do not tear in water.',
+            medium: 'Its dollar was one of the first waterproof polymer currencies in the world.',
+            hard: 'Its decimal dollar pioneered polymer banknote security and depicts native flora and pioneers.'
+          },
+          language: {
+            easy: 'People speak English with playful slang words like "mate" and "arvo."',
+            medium: 'English is spoken everywhere, filled with unique local nicknames and shortened words.',
+            hard: 'A distinctive variety of English blends British roots with colorful colloquialisms and Indigenous loanwords.'
+          },
+          weather: {
+            easy: 'December is hot summer here, and the middle of the country is a dry red desert.',
+            medium: 'Seasons are opposite to the northern half of Earth, with sunny coasts and arid outback.',
+            hard: 'Monsoonal tropical summers in the north contrast with a vast arid interior plateau.'
+          },
+          landmarks: {
+            easy: 'A harbor theater looks like white ship sails, and a giant red rock sits in the desert.',
+            medium: 'A sail-shaped performing arts center and a sacred sandstone monolith in the outback stand out.',
+            hard: 'Shell-vaulted harbor architecture and an immense coral reef system span thousands of kilometers.'
+          },
+          flag: {
+            easy: 'The dark blue flag has white stars and a smaller cross-filled flag in the corner.',
+            medium: 'A deep blue banner displays a constellation of white stars and a seven-pointed star.',
+            hard: 'A blue ensign features the Southern Cross constellation alongside a large white commonwealth star.'
+          }
+        }
+      },
+      {
+        name: 'Mexico', type: 'country', country: 'Mexico',
+        clues: {
+          culture: {
+            easy: 'Families celebrate loved ones with marigolds and enjoy tacos, tamales, and mariachi music.',
+            medium: 'Colorful folk art, lively brass bands, and autumn remembrance altars honor family history.',
+            hard: 'Mesoamerican heritage and Spanish traditions fuse in UNESCO-recognized cuisine and vibrant festivals.'
+          },
+          money: {
+            easy: 'Shoppers pay with coins and bills called pesos.',
+            medium: 'Its currency is the peso, which uses the "$" sign just like several neighbors.',
+            hard: 'The peso, one of the oldest currencies in the Americas, circulates in bimetallic coins and polymer notes.'
+          },
+          language: {
+            easy: 'Almost everyone speaks Spanish, along with many native languages.',
+            medium: 'It has more Spanish speakers than any other country on Earth.',
+            hard: 'It is the world’s most populous Spanish-speaking nation, alongside dozens of living Indigenous tongues.'
+          },
+          weather: {
+            easy: 'Beaches are warm all year, while high mountain towns stay cool.',
+            medium: 'Northern deserts bake under bright sun while southern coasts see tropical summer rains.',
+            hard: 'Elevation drives dramatic climate shifts from arid northern plains to humid tropical lowlands.'
+          },
+          landmarks: {
+            easy: 'Stepped stone pyramids built by ancient Maya and Aztec people rise from jungles and valleys.',
+            medium: 'A flat-topped stone pyramid with four steep staircases aligns with shadows at the equinox.',
+            hard: 'Pre-Columbian stepped temples and limestone sinkholes dot its plateaus and limestone peninsulas.'
+          },
+          flag: {
+            easy: 'The flag has green, white, and red stripes with an eagle holding a snake on a cactus.',
+            medium: 'Three vertical stripes of green, white, and red frame a golden eagle perched on a cactus.',
+            hard: 'A green-white-red tricolor bears a central coat of arms depicting an eagle devouring a serpent.'
+          }
+        }
+      },
+      {
+        name: 'India', type: 'country', country: 'India',
+        clues: {
+          culture: {
+            easy: 'People celebrate a bright Festival of Lights and love spicy curries and cricket.',
+            medium: 'Vibrant festivals of lights and colors, classical dance, and a huge film industry thrive here.',
+            hard: 'Millennia of philosophical traditions, diverse regional cuisines, and epic cinema shape society.'
+          },
+          money: {
+            easy: 'People spend money called the rupee.',
+            medium: 'Prices are marked in rupees, and bills show a famous peaceful leader.',
+            hard: 'Its currency, the rupee, carries a distinctive Devanagari-inspired symbol and multilingual denominations.'
+          },
+          language: {
+            easy: 'Hundreds of languages are spoken, including Hindi and English.',
+            medium: 'Hindi and English are used nationally, while each state has its own regional language.',
+            hard: 'Twenty-two scheduled languages and hundreds of regional dialects flourish across its states.'
+          },
+          weather: {
+            easy: 'Summers are very hot, followed by a rainy monsoon season.',
+            medium: 'Heavy summer monsoon rains water crops between snowy northern peaks and tropical beaches.',
+            hard: 'Seasonal monsoon winds govern agriculture from the Himalayan foothills to the tropical southern cape.'
+          },
+          landmarks: {
+            easy: 'A gleaming white marble palace with a rounded dome sits beside a calm reflecting pool.',
+            medium: 'An ivory-white marble mausoleum inlaid with gemstones stands along a quiet river.',
+            hard: 'A seventeenth-century white marble mausoleum and pink sandstone forts showcase Mughal architecture.'
+          },
+          flag: {
+            easy: 'The flag has orange, white, and green stripes with a blue spinning wheel in the middle.',
+            medium: 'Saffron, white, and green bands hold a navy-blue twenty-four-spoke wheel.',
+            hard: 'A horizontal tricolor of deep saffron, white, and green is centered with a navy-blue dharma wheel.'
+          }
+        }
+      },
+      {
+        name: 'Italy', type: 'country', country: 'Italy',
+        clues: {
+          culture: {
+            easy: 'Families gather for pasta, pizza, gelato, and opera music.',
+            medium: 'Renaissance paintings, espresso bars, and long family dinners are treasured traditions.',
+            hard: 'Centuries of classical art, opera, and regional culinary craftsmanship define everyday life.'
+          },
+          money: {
+            easy: 'People use the euro in cafes and shops.',
+            medium: 'Shoppers pay with the euro, which replaced the old lira.',
+            hard: 'It uses the euro, minting national coins decorated with Renaissance masterpieces.'
+          },
+          language: {
+            easy: 'People speak a musical language where many music words like "piano" come from.',
+            medium: 'Its national language shares roots with Latin and shaped the terms used in classical music.',
+            hard: 'Derived directly from Tuscan literary Latin, its melodic Romance tongue is official.'
+          },
+          weather: {
+            easy: 'Summers are warm and sunny, while northern mountains get snowy winters.',
+            medium: 'A sunny Mediterranean coast meets cool alpine valleys in the far north.',
+            hard: 'Dry, sun-drenched Mediterranean summers contrast with crisp continental winters along the northern basin.'
+          },
+          landmarks: {
+            easy: 'A round stone arena, a leaning white bell tower, and boat-filled canals are famous sights.',
+            medium: 'An ancient oval amphitheater and a tilted marble bell tower draw travelers from everywhere.',
+            hard: 'A Flavian stone amphitheater, Renaissance domes, and lagoon canals preserve millennia of history.'
+          },
+          flag: {
+            easy: 'The flag has three upright stripes: green, white, and red.',
+            medium: 'Vertical bands of bright green, white, and red fly side by side.',
+            hard: 'A vertical tricolor of emerald green, white, and crimson dates back to the late eighteenth century.'
+          }
+        }
+      },
+      {
+        name: 'United Kingdom', type: 'country', country: 'United Kingdom',
+        clues: {
+          culture: {
+            easy: 'People drink afternoon tea, eat fish and chips, and ride red double-decker buses.',
+            medium: 'Afternoon tea, historic castles, and cozy neighborhood pubs are classic traditions.',
+            hard: 'Parliamentary heritage, literary classics, and four distinct regional identities shape the island.'
+          },
+          money: {
+            easy: 'People pay with coins and bills called pounds.',
+            medium: 'The currency is the pound sterling, one of the oldest currencies still in use.',
+            hard: 'It retained the pound sterling rather than adopting the continental single currency.'
+          },
+          language: {
+            easy: 'People speak English, along with older languages like Welsh and Gaelic.',
+            medium: 'English is spoken everywhere, alongside regional Celtic languages in the west and north.',
+            hard: 'Its island-born Germanic language spread globally, while Welsh and Scottish Gaelic remain vibrant.'
+          },
+          weather: {
+            easy: 'It is often cloudy and rainy, so people carry umbrellas.',
+            medium: 'Mild ocean air brings frequent light rain, cool summers, and green rolling hills.',
+            hard: 'A temperate maritime climate brings changeable skies and moderate temperatures year-round.'
+          },
+          landmarks: {
+            easy: 'A giant circle of ancient standing stones sits in a grassy field.',
+            medium: 'Prehistoric stone rings on a grassy plain and a famous clock tower on a river stand out.',
+            hard: 'A Neolithic megalithic ring and medieval royal fortresses anchor its historic landscape.'
+          },
+          flag: {
+            easy: 'The flag mixes red and white crosses on a dark blue background.',
+            medium: 'Overlapping red and white crosses and diagonal stripes form a single bold design.',
+            hard: 'A composite ensign overlays three patron-saint crosses in red, white, and royal blue.'
+          }
+        }
+      },
+      {
+        name: 'South Korea', type: 'country', country: 'South Korea',
+        clues: {
+          culture: {
+            easy: 'Pop music bands, spicy cabbage dishes, and fast internet are famous here.',
+            medium: 'Pop music, esports, and traditional wooden palaces sit side by side.',
+            hard: 'Global pop exports and cutting-edge electronics blend with Confucian respect and Joseon-era heritage.'
+          },
+          money: {
+            easy: 'Shoppers pay with bills and coins called won.',
+            medium: 'Its currency is the won, where a single meal costs several thousand units.',
+            hard: 'The won circulates in high-denomination banknotes honoring scholars and royal astronomers.'
+          },
+          language: {
+            easy: 'Its alphabet was invented so everyone could learn to read easily.',
+            medium: 'People write using a neat, geometric alphabet created in the fifteenth century.',
+            hard: 'Its scientific phonetic script, Hangul, groups consonants and vowels into tidy syllable blocks.'
+          },
+          weather: {
+            easy: 'Winters are cold and dry, while summers are hot and rainy.',
+            medium: 'Crisp, colorful autumns follow humid summer rains and precede chilly winters.',
+            hard: 'East Asian monsoons bring humid summers, separated from freezing Siberian winters by mild springs.'
+          },
+          landmarks: {
+            easy: 'Royal tiled-roof palaces stand in front of misty green mountains.',
+            medium: 'A grand walled palace complex with curved tiled roofs sits beneath rugged granite peaks.',
+            hard: 'Restored Joseon palaces and a fortified coastal mountain trail highlight its peninsula.'
+          },
+          flag: {
+            easy: 'The white flag has a red-and-blue swirl in the center and black bars in the corners.',
+            medium: 'A divided red-and-blue circle sits between four sets of broken and solid black bars.',
+            hard: 'A white field displays a central yin-yang emblem flanked by four black philosophical trigrams.'
+          }
+        }
+      },
+      {
+        name: 'Peru', type: 'country', country: 'Peru',
+        clues: {
+          culture: {
+            easy: 'People weave bright wool blankets from llamas and alpacas in the mountains.',
+            medium: 'Andean flute music, colorful woven textiles, and fresh citrus seafood dishes are beloved.',
+            hard: 'Inca stonework traditions and acclaimed coastal gastronomy bridge mountain and ocean cultures.'
+          },
+          money: {
+            easy: 'People pay with money called the sol.',
+            medium: 'Its currency is named the sol, which means "sun" in Spanish.',
+            hard: 'The sol, named for the sun, features endangered Andean wildlife on its banknotes.'
+          },
+          language: {
+            easy: 'People speak Spanish, and many mountain families also speak Quechua.',
+            medium: 'Spanish is spoken widely alongside ancient highland languages from the Inca Empire.',
+            hard: 'Spanish shares official status with Quechua and Aymara across the Andean highlands.'
+          },
+          weather: {
+            easy: 'The coast is dry and foggy, the mountains are cool, and the east is a warm rainforest.',
+            medium: 'Three dramatic zones—desert coast, high snowy peaks, and humid jungle—create varied weather.',
+            hard: 'Cold ocean currents create an arid coastal strip beside towering alpine ridges and Amazonian rain.'
+          },
+          landmarks: {
+            easy: 'An ancient stone city sits hidden high on a misty green mountain ridge.',
+            medium: 'Dry-stone ruins perched between steep cloud-forest peaks reveal master Inca engineering.',
+            hard: 'A fifteenth-century citadel atop a granite ridge and giant desert ground drawings amaze visitors.'
+          },
+          flag: {
+            easy: 'The flag has three upright stripes: red, white, and red.',
+            medium: 'Two vertical red stripes flank a clean white center band.',
+            hard: 'A vertical red-white-red triband flies simply in civic use or with a botanical crest.'
+          }
+        }
+      },
+
+      // CITIES
+      {
+        name: 'Paris', type: 'city', country: 'France',
+        clues: {
+          culture: {
+            easy: 'Artists paint by the river, and people sit at outdoor cafes eating croissants.',
+            medium: 'Known as the City of Light, it is famous for fashion shows, art, and sidewalk bistros.',
+            hard: 'Boulevard café society, haute couture houses, and historic literary salons anchor its reputation.'
+          },
+          money: {
+            easy: 'Shoppers here pay with euros at bakeries and boutiques.',
+            medium: 'Visitors spend euros while browsing riverside bookstalls and grand department stores.',
+            hard: 'As a major eurozone hub, its luxury markets and cafés trade in the European single currency.'
+          },
+          language: {
+            easy: 'Signs on streets and metro stations are written in French.',
+            medium: 'Waiters greet guests with "Bonjour" in the world’s most visited French-speaking city.',
+            hard: 'French echoes through its Haussmann boulevards and historic Left Bank universities.'
+          },
+          weather: {
+            easy: 'Springs are mild with light rain, and summers are pleasantly warm.',
+            medium: 'Cool winters and breezy spring showers give way to bright, lingering summer evenings.',
+            hard: 'A temperate oceanic climate brings gentle seasonal shifts and frequent overcast afternoons.'
+          },
+          landmarks: {
+            easy: 'A tall iron tower sparkles at night beside a famous curved river.',
+            medium: 'A wrought-iron lattice tower and a glass-pyramid art museum dominate its skyline.',
+            hard: 'A nineteenth-century iron spire and a flying-buttress island cathedral define its riverside.'
+          },
+          flag: {
+            easy: 'The national flag flying over city buildings has blue, white, and red stripes.',
+            medium: 'Its nation’s vertical blue-white-red tricolor waves above grand boulevards.',
+            hard: 'Civic buildings fly the national blue, white, and crimson tricolor alongside a blue-and-red city crest.'
+          }
+        }
+      },
+      {
+        name: 'Tokyo', type: 'city', country: 'Japan',
+        clues: {
+          culture: {
+            easy: 'Bright neon signs glow above quiet shrines and busy train stations.',
+            medium: 'Ultra-modern skyscrapers, anime districts, and peaceful garden shrines exist blocks apart.',
+            hard: 'Hyper-dense rail networks, Michelin-starred ramen counters, and centuries-old Edo shrines coexist.'
+          },
+          money: {
+            easy: 'Vending machines on every corner take yen coins.',
+            medium: 'Shoppers tap transit cards or spend yen in neon-lit electronics districts.',
+            hard: 'One of the world’s largest financial centers, its bustling exchanges and arcades trade in yen.'
+          },
+          language: {
+            easy: 'Train signs show Japanese characters and English letters.',
+            medium: 'Announcements on bullet trains are spoken first in Japanese.',
+            hard: 'Japanese signage fills towering transit hubs where millions commute daily.'
+          },
+          weather: {
+            easy: 'Summers are warm and humid, while winters are crisp and sunny.',
+            medium: 'Spring brings cherry blossoms, followed by a rainy June and mild, clear winter days.',
+            hard: 'Humid subtropical summers and late-season typhoons contrast with dry, sunny winter skies.'
+          },
+          landmarks: {
+            easy: 'One of the busiest street crossings in the world sits near a tall red-and-white tower.',
+            medium: 'A massive scramble crosswalk and a soaring broadcasting spire overlook a wide bay.',
+            hard: 'A famous multi-way pedestrian crossing and a cedar-framed Shinto shrine sit near an imperial moat.'
+          },
+          flag: {
+            easy: 'The national flag here is white with one red circle in the center.',
+            medium: 'Government halls fly the white national banner with its single crimson sun disc.',
+            hard: 'Its municipal purple banner with a white sun crest flies alongside the national red-disc flag.'
+          }
+        }
+      },
+      {
+        name: 'London', type: 'city', country: 'United Kingdom',
+        clues: {
+          culture: {
+            easy: 'Red double-decker buses drive past royal palaces and famous theaters.',
+            medium: 'West End musicals, bustling street markets, and historic museums fill the city.',
+            hard: 'Royal pageantry, fringe and classical theater, and centuries-old financial guilds shape its character.'
+          },
+          money: {
+            easy: 'You need pounds to ride the underground train or buy tea.',
+            medium: 'Shops and black cabs accept pounds sterling.',
+            hard: 'Its historic financial district is a global capital for trading in pounds sterling.'
+          },
+          language: {
+            easy: 'People speak English and call the subway "the Tube."',
+            medium: 'English is spoken in hundreds of accents across its thirty-two boroughs.',
+            hard: 'Cockney rhyming slang and global English dialects mingle across its riverside neighborhoods.'
+          },
+          weather: {
+            easy: 'Skies are often gray with sudden light showers.',
+            medium: 'Mild temperatures and frequent drizzle keep its royal parks lush and green.',
+            hard: 'A temperate maritime climate brings gentle winters, cool summers, and famously changeable skies.'
+          },
+          landmarks: {
+            easy: 'A giant Ferris wheel and a famous clock tower stand beside a winding river.',
+            medium: 'A Gothic palace clock tower and a bascule bridge with twin stone towers span the river.',
+            hard: 'A medieval riverside fortress and a domed baroque cathedral anchor its historic skyline.'
+          },
+          flag: {
+            easy: 'The national flag flying above palaces shows crossing red and white lines on blue.',
+            medium: 'Palaces fly the overlapping red, white, and blue crosses of its national banner.',
+            hard: 'Its city banner bears a red cross and sword on white, beside the national Union flag.'
+          }
+        }
+      },
+      {
+        name: 'New York City', type: 'city', country: 'United States',
+        clues: {
+          culture: {
+            easy: 'Yellow taxis zoom past tall skyscrapers, pizza shops, and bright theater signs.',
+            medium: 'Broadway musicals, five distinct boroughs, and street food carts never seem to sleep.',
+            hard: 'Immigrant neighborhoods, avant-garde galleries, and towering financial canyons drive relentless energy.'
+          },
+          money: {
+            easy: 'People pay with US dollars for subway rides and hot dogs.',
+            medium: 'Its famous street is home to the world’s largest stock exchange trading in US dollars.',
+            hard: 'Global markets set benchmarks in US dollars along its lower-island financial corridor.'
+          },
+          language: {
+            easy: 'English is the main language, though hundreds of languages are spoken here.',
+            medium: 'Over eight hundred languages are heard on its subways, with English as the common tongue.',
+            hard: 'Arguably the most linguistically diverse metropolis on Earth, anchored by fast-paced American English.'
+          },
+          weather: {
+            easy: 'Summers can be hot and sticky, while winters bring cold winds and snow.',
+            medium: 'Crisp autumn days in huge parks sit between humid July heat and snowy January storms.',
+            hard: 'A humid subtropical-continental transition brings hot summers and occasional nor’easter blizzards.'
+          },
+          landmarks: {
+            easy: 'A green copper statue holds a torch in the harbor near a huge grassy park.',
+            medium: 'A neoclassical copper harbor statue and an Art Deco skyscraper dominate the skyline.',
+            hard: 'A suspension bridge with Gothic stone arches and an immense rectangular urban park define its layout.'
+          },
+          flag: {
+            easy: 'The national flag has thirteen red-and-white stripes and fifty white stars on blue.',
+            medium: 'Ferry boats and piers fly the stars-and-stripes national banner.',
+            hard: 'Orange, white, and blue city flags fly alongside the national star-spangled banner.'
+          }
+        }
+      },
+      {
+        name: 'Cairo', type: 'city', country: 'Egypt',
+        clues: {
+          culture: {
+            easy: 'Busy markets sell spices and lanterns near the banks of a very long river.',
+            medium: 'Calls to prayer echo over bustling bazaars, coffeehouses, and historic mosques.',
+            hard: 'A sprawling metropolis where medieval Islamic stonework meets modern Arab cinema and scholarship.'
+          },
+          money: {
+            easy: 'Market sellers accept Egyptian pounds for rugs and spices.',
+            medium: 'Bargaining at open-air bazaars is done in local pounds.',
+            hard: 'Bustling souks and modern malls alike transact in the national pound.'
+          },
+          language: {
+            easy: 'People speak Arabic in busy streets and cafes.',
+            medium: 'Its lively Arabic dialect is understood across the Middle East thanks to movies and TV.',
+            hard: 'Its urban Arabic dialect serves as the cultural lingua franca of regional cinema and song.'
+          },
+          weather: {
+            easy: 'Days are hot and sunny with almost no rain all year.',
+            medium: 'Desert sunshine warms the city year-round, with mild evenings along the river.',
+            hard: 'A hot desert climate brings scorching summer afternoons and rare winter rainfall.'
+          },
+          landmarks: {
+            easy: 'Ancient stone pyramids stand right at the edge of the city.',
+            medium: 'A thousand-year-old walled citadel and nearby stepped stone pyramids overlook the skyline.',
+            hard: 'A limestone medieval citadel and nearby Old Kingdom necropolis define its desert horizon.'
+          },
+          flag: {
+            easy: 'The national flag is red, white, and black with a gold eagle.',
+            medium: 'Its nation’s horizontal red, white, and black banner flies over government squares.',
+            hard: 'Public buildings display the national tricolor charged with a golden heraldic eagle.'
+          }
+        }
+      },
+      {
+        name: 'Rio de Janeiro', type: 'city', country: 'Brazil',
+        clues: {
+          culture: {
+            easy: 'People play soccer on golden beaches and dance to samba drums.',
+            medium: 'Carnival parades, beach volleyball, and lively samba schools fill the city with rhythm.',
+            hard: 'Bossa nova melodies, hillside favela rhythms, and massive annual carnival processions define it.'
+          },
+          money: {
+            easy: 'Beach vendors sell cold coconut water for a few reals.',
+            medium: 'Cable car tickets and cafe bills are paid in the national real.',
+            hard: 'Tourists and locals alike pay for coastal transit and dining in reals.'
+          },
+          language: {
+            easy: 'People here speak Portuguese.',
+            medium: 'A musical coastal accent of Portuguese is heard along every beach.',
+            hard: 'Its melodious Carioca accent of Portuguese is famous across South America.'
+          },
+          weather: {
+            easy: 'It is warm and tropical, perfect for swimming almost every month.',
+            medium: 'Humid Atlantic breezes and lush green hills bring warm sun and brief summer showers.',
+            hard: 'A tropical savanna climate brings hot, humid summers and mild, breezy winters.'
+          },
+          landmarks: {
+            easy: 'A giant hilltop statue spreads its arms above curved white beaches.',
+            medium: 'A towering granite peak shaped like a sugar loaf rises beside a famous crescent beach.',
+            hard: 'An Art Deco mountaintop statue and steep gneiss domes frame a deep Atlantic bay.'
+          },
+          flag: {
+            easy: 'The national flag here is green with a yellow diamond and a blue globe.',
+            medium: 'Beaches and stadiums fly the green, yellow, and blue national banner.',
+            hard: 'Its national green-and-gold banner with a starry celestial sphere flies over the harbor.'
+          }
+        }
+      },
+      {
+        name: 'Sydney', type: 'city', country: 'Australia',
+        clues: {
+          culture: {
+            easy: 'Families ride ferries to golden beaches and watch surfers catch waves.',
+            medium: 'Harbor sailing, coastal walks, and vibrant multicultural food scenes shape daily life.',
+            hard: 'Outdoor harbor living, ocean surf culture, and world-class performing arts define this port.'
+          },
+          money: {
+            easy: 'Coffee shops and ferry piers take colorful Australian dollars.',
+            medium: 'Transactions across the harbor business district use waterproof polymer dollars.',
+            hard: 'As a Pacific financial hub, its bustling exchanges and cafés trade in Australian dollars.'
+          },
+          language: {
+            easy: 'People speak English and greet friends with "G’day."',
+            medium: 'English is spoken with a cheerful coastal Australian accent.',
+            hard: 'Australian English fills its ferry terminals and sun-lit sandstone neighborhoods.'
+          },
+          weather: {
+            easy: 'Winters are mild and summers are sunny and warm for the beach.',
+            medium: 'December brings bright summer heat, while July stays cool and pleasant.',
+            hard: 'A humid subtropical coastal climate delivers over three hundred sunny days a year.'
+          },
+          landmarks: {
+            easy: 'A white building shaped like giant sailboats sits right on the blue harbor.',
+            medium: 'A single-arch steel bridge crosses the water beside a shell-roofed concert hall.',
+            hard: 'Interlocking precast concrete shells and a massive steel-arch bridge frame Port Jackson.'
+          },
+          flag: {
+            easy: 'The national flag has white stars and a corner cross design on dark blue.',
+            medium: 'Harbor bridges fly the dark blue national banner with the Southern Cross.',
+            hard: 'Its nation’s blue ensign with the Southern Cross waves above the harbor.’'
+          }
+        }
+      },
+      {
+        name: 'Rome', type: 'city', country: 'Italy',
+        clues: {
+          culture: {
+            easy: 'People toss coins into fountains and eat gelato near ancient ruins.',
+            medium: 'Scooters zip past two-thousand-year-old temples, open plazas, and espresso bars.',
+            hard: 'Layers of classical antiquity, baroque piazzas, and papal history shape the Eternal City.'
+          },
+          money: {
+            easy: 'Visitors buy pizza and museum tickets using euros.',
+            medium: 'Coins tossed into its famous fountains are later collected in euros.',
+            hard: 'Its modern commerce runs on the euro, though ancient ruins recall gold denarii.'
+          },
+          language: {
+            easy: 'People speak Italian here, and old stone walls show Latin letters.',
+            medium: 'Italian fills every piazza, while Latin inscriptions cover ancient arches.',
+            hard: 'Modern Italian flows through streets lined with classical Latin epigraphy.'
+          },
+          weather: {
+            easy: 'Summers are hot and dry, and winters are mild with a little rain.',
+            medium: 'Bright Mediterranean sunshine warms stone piazzas from spring through autumn.',
+            hard: 'A classic Mediterranean climate pairs dry, hot summers with mild, humid winters.'
+          },
+          landmarks: {
+            easy: 'A huge round stone arena where gladiators once fought stands in the city center.',
+            medium: 'An ancient concrete dome with a round hole in the roof and a marble fountain draw crowds.',
+            hard: 'A Flavian amphitheater, an oculus-topped rotunda, and a baroque treble-arch fountain anchor it.'
+          },
+          flag: {
+            easy: 'The national flag has green, white, and red vertical stripes.',
+            medium: 'Historic hills and plazas fly the green-white-red national tricolor.',
+            hard: 'Civic palaces fly the national green, white, and crimson tricolor beside maroon-and-gold banners.'
+          }
+        }
+      },
+      {
+        name: 'Mexico City', type: 'city', country: 'Mexico',
+        clues: {
+          culture: {
+            easy: 'Colorful painted boats glide through canals while mariachi bands play nearby.',
+            medium: 'Aztec heritage, mural art, and lively street taco stands fill a huge high valley.',
+            hard: 'Pre-Hispanic lakebed roots, modernist murals, and world-renowned gastronomy define this capital.'
+          },
+          money: {
+            easy: 'Street markets and museums accept Mexican pesos.',
+            medium: 'Subway rides and artisan crafts are paid for in pesos.',
+            hard: 'One of Latin America’s largest economies transacts here in the Mexican peso.'
+          },
+          language: {
+            easy: 'People speak Spanish across this giant mountain valley.',
+            medium: 'It is one of the largest Spanish-speaking cities in the world.',
+            hard: 'Mexican Spanish, enriched with Nahuatl place names, echoes across its avenues.'
+          },
+          weather: {
+            easy: 'Because it sits high in the mountains, days are mild and afternoons can bring rain.',
+            medium: 'High altitude keeps summers comfortable, with crisp mornings and afternoon showers.',
+            hard: 'A subtropical highland climate tempers its latitude with cool nights and seasonal summer rains.'
+          },
+          landmarks: {
+            easy: 'A grand main square sits beside an old stone cathedral and buried temple ruins.',
+            medium: 'A tree-lined park holds a hilltop castle, and a white marble arts palace gleams downtown.',
+            hard: 'A vast central plaza built atop ancient island temples adjoins a porcelain-domed fine arts palace.'
+          },
+          flag: {
+            easy: 'The national flag has green, white, and red stripes with an eagle on a cactus.',
+            medium: 'An enormous green-white-red flag with a central eagle waves over the main plaza.',
+            hard: 'The monumental national tricolor—bearing an eagle perched on a nopal cactus—anchors its Zócalo.'
+          }
+        }
+      },
+      {
+        name: 'Seoul', type: 'city', country: 'South Korea',
+        clues: {
+          culture: {
+            easy: 'Kids love pop music, street food skewers, and high-tech gaming cafes.',
+            medium: 'Traditional hanbok robes appear inside ancient palaces surrounded by glass skyscrapers.',
+            hard: 'Joseon-era royal courtyards, 24-hour study cafés, and global pop culture intersect seamlessly.'
+          },
+          money: {
+            easy: 'Shoppers tap transit cards or pay with won bills.',
+            medium: 'Night markets and glowing shopping towers price everything in won.',
+            hard: 'Transactions across its tech-driven districts and traditional markets use the won.'
+          },
+          language: {
+            easy: 'Street signs use the neat Korean alphabet.',
+            medium: 'Korean is spoken everywhere, written in crisp geometric blocks.',
+            hard: 'The Korean language and its Hangul script fill its neon avenues and palace plaques.'
+          },
+          weather: {
+            easy: 'Winters are freezing, and summers are hot with heavy rain.',
+            medium: 'Four sharp seasons bring icy winters, cherry-blossom springs, and rainy summers.',
+            hard: 'Continental winter chills from the north alternate with humid East Asian monsoon summers.'
+          },
+          landmarks: {
+            easy: 'A wide river splits the city, and a tower sits on a wooded hill in the middle.',
+            medium: 'Restored wooden royal gates and an observation tower on a central mountain overlook the city.',
+            hard: 'A reconstructed fortress wall traces granite ridges around Joseon palaces and a wide river.'
+          },
+          flag: {
+            easy: 'The national flag is white with a red-and-blue swirl and four black bar patterns.',
+            medium: 'Public squares fly the white banner with a red-blue center and black trigrams.',
+            hard: 'Its nation’s white flag with a central yin-yang emblem and four trigrams flies over city halls.'
+          }
+        }
+      },
+      {
+        name: 'Toronto', type: 'city', country: 'Canada',
+        clues: {
+          culture: {
+            easy: 'People cheer for ice hockey and taste food from neighborhoods around the world.',
+            medium: 'A major film festival, lakeside parks, and vibrant multicultural neighborhoods define the city.',
+            hard: 'Over half its residents were born abroad, creating a dynamic mosaic of global neighborhoods.'
+          },
+          money: {
+            easy: 'People pay with colorful Canadian dollar bills.',
+            medium: 'Streetcars and markets take polymer Canadian dollars and loonie coins.',
+            hard: 'Canada’s financial hub trades in Canadian dollars along its glass-towered Bay Street.'
+          },
+          language: {
+            easy: 'Most people speak English, and street signs also appear in French on federal buildings.',
+            medium: 'English is the main daily language alongside dozens of neighborhood tongues.',
+            hard: 'Canadian English dominates daily life while over a hundred languages thrive in ethnic enclaves.'
+          },
+          weather: {
+            easy: 'Lake breezes cool the summer, while winters bring snow and freezing winds.',
+            medium: 'Cold snowy winters give way to warm lakeside summers and colorful autumn leaves.',
+            hard: 'Moderated slightly by a massive freshwater lake, its humid continental climate spans snowy winters and warm summers.'
+          },
+          landmarks: {
+            easy: 'A super tall concrete tower with a round pod near the top stands beside a huge lake.',
+            medium: 'A soaring needle-like communications tower and a gothic-style hilltop castle overlook the shore.',
+            hard: 'A 553-meter freestanding concrete spire dominates a skyline beside one of North America’s Great Lakes.'
+          },
+          flag: {
+            easy: 'The national flag has two red bars and a big red maple leaf on white.',
+            medium: 'Lakeside docks fly the red-and-white national flag with its central maple leaf.',
+            hard: 'The national crimson maple leaf flag flies alongside a blue-and-white stylized twin-tower city banner.'
+          }
+        }
+      },
+      {
+        name: 'Istanbul', type: 'city', country: 'Turkey',
+        clues: {
+          culture: {
+            easy: 'Ferry boats carry people between two continents while tea sellers pour hot tea.',
+            medium: 'Grand domed mosques, covered spice bazaars, and ferry crossings link Europe and Asia.',
+            hard: 'Byzantine and Ottoman legacies converge across bustling tea gardens, hammams, and grand bazaars.'
+          },
+          money: {
+            easy: 'Shoppers at covered markets pay with Turkish lira.',
+            medium: 'Bargaining for lanterns and Turkish delight is done in lira.',
+            hard: 'Historic covered bazaars and modern tramways transact in the Turkish lira.'
+          },
+          language: {
+            easy: 'People speak Turkish, written with letters like English plus a few extra dots.',
+            medium: 'Turkish is spoken across both sides of the strait.',
+            hard: 'An agglutinative Turkic language written in a modified Latin alphabet fills its busy streets.'
+          },
+          weather: {
+            easy: 'Summers are warm and breezy, while winters are cool and damp.',
+            medium: 'Sea breezes keep summers pleasant, and winter brings chilly rain and occasional snow.',
+            hard: 'Bordering two seas, it experiences a mild transitional Mediterranean-oceanic climate.'
+          },
+          landmarks: {
+            easy: 'A huge domed building with four tall slender towers sits beside a narrow blue waterway.',
+            medium: 'Centuries-old domed sanctuaries and a medieval stone watchtower overlook a busy shipping strait.',
+            hard: 'A sixth-century pendentive-domed basilica-mosque and a sultans’ palace overlook the Bosphorus.'
+          },
+          flag: {
+            easy: 'The national flag is bright red with a white crescent moon and a five-pointed star.',
+            medium: 'Ferry boats fly a bold red banner bearing a white crescent and star.',
+            hard: 'Its nation’s crimson ensign displays a crisp white crescent moon and star.'
+          }
+        }
+      }
+    ];
+
+    const CATEGORY_LABELS = {
+      culture: 'Culture',
+      money: 'Money',
+      language: 'Language',
+      weather: 'Weather',
+      landmarks: 'Landmarks',
+      flag: 'Flag Colors & Symbols'
+    };
+
+    const BASE_STAGE_POINTS = 20;
+    const EXTRA_CLUE_COST = 5;
+    const WRONG_GUESS_COST = 5;
+
+    let selectedMode = 'both';
+    let selectedDiff = 'easy';
+    let maxCluesPerStage = 3;
+    let pointsGoal = 100;
+    let enabledCategories = [];
+
+    let score = 0;
+    let stageNum = 0;
+    let totalWrongGuesses = 0;
+    let usedPlaces = new Set();
+
+    let currentPlace = null;
+    let stageClueOrder = [];
+    let cluesShown = 0;
+    let stageWrongCount = 0;
+    let stageSolved = false;
+
+    const hudEl = document.getElementById('hud');
+    const scoreStatEl = document.getElementById('scoreStat');
+    const goalStatEl = document.getElementById('goalStat');
+    const stageStatEl = document.getElementById('stageStat');
+
+    const setupView = document.getElementById('setupView');
+    const gameView = document.getElementById('gameView');
+    const winView = document.getElementById('winView');
+
+    const maxCluesInput = document.getElementById('maxCluesInput');
+    const goalInput = document.getElementById('goalInput');
+    const setupError = document.getElementById('setupError');
+    const startBtn = document.getElementById('startBtn');
+
+    const stageTypeTag = document.getElementById('stageTypeTag');
+    const goalBarFill = document.getElementById('goalBarFill');
+    const cluesList = document.getElementById('cluesList');
+    const clueMeta = document.getElementById('clueMeta');
+    const moreClueBtn = document.getElementById('moreClueBtn');
+    const optionsGrid = document.getElementById('optionsGrid');
+    const feedbackText = document.getElementById('feedbackText');
+    const nextStageBtn = document.getElementById('nextStageBtn');
+    const newSetupBtn = document.getElementById('newSetupBtn');
+
+    const winSubtitle = document.getElementById('winSubtitle');
+    const winScore = document.getElementById('winScore');
+    const winStages = document.getElementById('winStages');
+    const winWrong = document.getElementById('winWrong');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+    const backSetupBtn = document.getElementById('backSetupBtn');
+
+    function setupSegmented(groupEl, onSelect) {
+      const btns = groupEl.querySelectorAll('.seg-btn');
+      btns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          btns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          onSelect(btn.getAttribute('data-val'));
+        });
+      });
+    }
+
+    setupSegmented(document.getElementById('modeGroup'), val => { selectedMode = val; });
+    setupSegmented(document.getElementById('diffGroup'), val => { selectedDiff = val; });
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function updateHud() {
+      scoreStatEl.textContent = String(score);
+      goalStatEl.textContent = String(pointsGoal);
+      stageStatEl.textContent = String(stageNum);
+      const pct = Math.max(0, Math.min(100, (score / pointsGoal) * 100));
+      goalBarFill.style.width = `${pct}%`;
+    }
+
+    function getStagePotentialPoints() {
+      const clueCost = Math.max(0, cluesShown - 1) * EXTRA_CLUE_COST;
+      const wrongCost = stageWrongCount * WRONG_GUESS_COST;
+      return Math.max(0, BASE_STAGE_POINTS - clueCost - wrongCost);
+    }
+
+    function updateClueMeta() {
+      const maxForStage = Math.min(maxCluesPerStage, stageClueOrder.length);
+      const potential = getStagePotentialPoints();
+      clueMeta.textContent = `Clue ${cluesShown} of ${maxForStage} • Stage reward: ${potential} pts`;
+      moreClueBtn.disabled = stageSolved || cluesShown >= maxForStage;
+      moreClueBtn.textContent = cluesShown >= maxForStage
+        ? 'No More Clues'
+        : `Get Another Clue (-${EXTRA_CLUE_COST} pts)`;
+    }
+
+    function appendClueCard(cat) {
+      const card = document.createElement('div');
+      card.className = 'clue-card';
+
+      const catEl = document.createElement('span');
+      catEl.className = 'clue-cat';
+      catEl.textContent = CATEGORY_LABELS[cat];
+
+      const textEl = document.createElement('p');
+      textEl.className = 'clue-text';
+      textEl.textContent = currentPlace.clues[cat][selectedDiff];
+
+      card.appendChild(catEl);
+      card.appendChild(textEl);
+      cluesList.appendChild(card);
+    }
+
+    function startNewGame() {
+      const checked = Array.from(
+        document.querySelectorAll('#categoryToggles input:checked')
+      ).map(i => i.value);
+
+      if (checked.length === 0) {
+        setupError.textContent = 'Please select at least one clue category.';
+        return;
+      }
+
+      setupError.textContent = '';
+      enabledCategories = checked;
+
+      const parsedClues = parseInt(maxCluesInput.value, 10);
+      maxCluesPerStage = isNaN(parsedClues) ? 3 : Math.max(1, Math.min(6, parsedClues));
+      maxCluesInput.value = String(maxCluesPerStage);
+
+      const parsedGoal = parseInt(goalInput.value, 10);
+      pointsGoal = isNaN(parsedGoal) ? 100 : Math.max(20, Math.min(500, parsedGoal));
+      goalInput.value = String(pointsGoal);
+
+      score = 0;
+      stageNum = 0;
+      totalWrongGuesses = 0;
+      usedPlaces.clear();
+
+      setupView.style.display = 'none';
+      winView.style.display = 'none';
+      gameView.style.display = 'flex';
+      hudEl.style.display = 'flex';
+
+      loadNextStage();
+    }
+
+    function loadNextStage() {
+      stageNum += 1;
+      stageSolved = false;
+      stageWrongCount = 0;
+      cluesShown = 0;
+      cluesList.innerHTML = '';
+      feedbackText.textContent = '';
+      feedbackText.className = 'feedback';
+      nextStageBtn.style.display = 'none';
+
+      let pool = PLACES.filter(p => selectedMode === 'both' || p.type === selectedMode);
+      const unused = pool.filter(p => !usedPlaces.has(p.name));
+      if (unused.length > 0) {
+        pool = unused;
+      } else {
+        usedPlaces.clear();
+      }
+
+      currentPlace = pool[Math.floor(Math.random() * pool.length)];
+      usedPlaces.add(currentPlace.name);
+
+      stageTypeTag.textContent = currentPlace.type === 'city' ? 'Mystery City' : 'Mystery Country';
+
+      // Shuffle enabled categories for this stage
+      stageClueOrder = shuffle(enabledCategories);
+      cluesShown = 1;
+      appendClueCard(stageClueOrder[0]);
+
+      // Build 4 non-conflicting choices (never share the same country as target or each other)
+      const distractorPool = PLACES.filter(p => {
+        if (selectedMode !== 'both' && p.type !== selectedMode) return false;
+        return p.country !== currentPlace.country;
+      });
+
+      const distractors = [];
+      const usedCountries = new Set([currentPlace.country]);
+      for (const candidate of shuffle(distractorPool)) {
+        if (!usedCountries.has(candidate.country)) {
+          distractors.push(candidate);
+          usedCountries.add(candidate.country);
+          if (distractors.length === 3) break;
+        }
+      }
+
+      const choices = shuffle([currentPlace, ...distractors]);
+      optionsGrid.innerHTML = '';
+      choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-btn';
+        btn.textContent = choice.name;
+        btn.addEventListener('click', () => handleGuess(choice.name, btn));
+        optionsGrid.appendChild(btn);
+      });
+
+      updateHud();
+      updateClueMeta();
+    }
+
+    function handleMoreClue() {
+      if (stageSolved) return;
+      const maxForStage = Math.min(maxCluesPerStage, stageClueOrder.length);
+      if (cluesShown >= maxForStage) return;
+
+      const nextCat = stageClueOrder[cluesShown];
+      cluesShown += 1;
+      appendClueCard(nextCat);
+      updateClueMeta();
+    }
+
+    function handleGuess(guessName, btn) {
+      if (stageSolved) return;
+
+      if (guessName === currentPlace.name) {
+        stageSolved = true;
+        btn.classList.add('correct');
+        optionsGrid.querySelectorAll('.option-btn').forEach(b => { b.disabled = true; });
+
+        const earned = getStagePotentialPoints();
+        score += earned;
+        updateHud();
+        updateClueMeta();
+
+        feedbackText.textContent = `Correct! It is ${currentPlace.name} (+${earned} pts).`;
+        feedbackText.className = 'feedback correct';
+
+        if (score >= pointsGoal) {
+          nextStageBtn.textContent = 'Finish Game →';
+        } else {
+          nextStageBtn.textContent = 'Next Stage →';
+        }
+        nextStageBtn.style.display = 'inline-block';
+        nextStageBtn.focus();
+      } else {
+        btn.disabled = true;
+        btn.classList.add('wrong');
+        stageWrongCount += 1;
+        totalWrongGuesses += 1;
+
+        // Deduct points from overall score if wrong guesses accumulate
+        if (stageWrongCount >= 2 && score > 0) {
+          score = Math.max(0, score - WRONG_GUESS_COST);
+          updateHud();
+          feedbackText.textContent = `Wrong! Too many guesses (-${WRONG_GUESS_COST} score penalty).`;
+        } else {
+          feedbackText.textContent = `Not ${guessName}! Stage reward reduced by ${WRONG_GUESS_COST} pts.`;
+        }
+        feedbackText.className = 'feedback wrong';
+        updateClueMeta();
+      }
+    }
+
+    function showWinScreen() {
+      gameView.style.display = 'none';
+      winView.style.display = 'flex';
+      winSubtitle.textContent = `You reached the ${pointsGoal}-point goal!`;
+      winScore.textContent = String(score);
+      winStages.textContent = String(stageNum);
+      winWrong.textContent = String(totalWrongGuesses);
+    }
+
+    function returnToSetup() {
+      gameView.style.display = 'none';
+      winView.style.display = 'none';
+      hudEl.style.display = 'none';
+      setupView.style.display = 'flex';
+    }
+
+    startBtn.addEventListener('click', startNewGame);
+    moreClueBtn.addEventListener('click', handleMoreClue);
+    nextStageBtn.addEventListener('click', () => {
+      if (score >= pointsGoal) {
+        showWinScreen();
+      } else {
+        loadNextStage();
+      }
+    });
+    newSetupBtn.addEventListener('click', returnToSetup);
+    playAgainBtn.addEventListener('click', startNewGame);
+    backSetupBtn.addEventListener('click', returnToSetup);
+  </script>
+</body>
+</html>
