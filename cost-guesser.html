@@ -525,7 +525,7 @@
     </div>
 
     <div class="scoring-guide">
-      Exact: 10 pts &bull; Within $1: 8 pts &bull; Within $2: 6 pts &bull; Within 25%: 4 pts &bull; Within 50%: 2 pts
+      Exact (0% off): 10 pts &bull; Within 10%: 8 pts &bull; Within 25%: 6 pts &bull; Within 40%: 4 pts &bull; Within 60%: 2 pts
     </div>
   </div>
 
@@ -679,12 +679,13 @@
 
     function scoreGuess(guess, actual) {
       const diff = Math.abs(guess - actual);
-      if (diff === 0) return { pts: 10, label: 'Exact match!', tone: 'great' };
-      if (diff === 1) return { pts: 8, label: 'Spot on!', tone: 'great' };
-      if (diff <= 2) return { pts: 6, label: 'Very close!', tone: 'close' };
-      if (diff <= Math.max(3, Math.round(actual * 0.25))) return { pts: 4, label: 'Close!', tone: 'close' };
-      if (diff <= Math.max(5, Math.round(actual * 0.5))) return { pts: 2, label: 'In the ballpark', tone: 'close' };
-      return { pts: 0, label: 'Way off', tone: 'far' };
+      const pctOff = (diff / actual) * 100;
+      if (diff === 0) return { pts: 10, pctOff: 0, label: 'Exact match!', tone: 'great' };
+      if (pctOff <= 10) return { pts: 8, pctOff, label: 'Spot on!', tone: 'great' };
+      if (pctOff <= 25) return { pts: 6, pctOff, label: 'Very close!', tone: 'close' };
+      if (pctOff <= 40) return { pts: 4, pctOff, label: 'Close!', tone: 'close' };
+      if (pctOff <= 60) return { pts: 2, pctOff, label: 'In the ballpark', tone: 'close' };
+      return { pts: 0, pctOff, label: 'Way off', tone: 'far' };
     }
 
     function startGame() {
@@ -759,7 +760,7 @@
       submitGuessBtn.disabled = true;
 
       const diff = Math.abs(guess - currentItem.price);
-      const { pts, label, tone } = scoreGuess(guess, currentItem.price);
+      const { pts, pctOff, label, tone } = scoreGuess(guess, currentItem.price);
 
       totalPoints += pts;
       totalDiff += diff;
@@ -767,9 +768,10 @@
 
       updateHud();
 
+      const roundedPct = Math.round(pctOff);
       resultHeadline.textContent = `${label} (+${pts} pts)`;
       resultHeadline.className = `result-headline ${tone}`;
-      resultDetail.innerHTML = `Actual price: <strong>$${currentItem.price}</strong> &bull; Your guess: <strong>$${guess}</strong> (${diff === 0 ? 'exact' : `$${diff} off`})`;
+      resultDetail.innerHTML = `Actual price: <strong>$${currentItem.price}</strong> &bull; Your guess: <strong>$${guess}</strong> (${diff === 0 ? 'exact' : `$${diff} / ${roundedPct}% off`})`;
 
       if (isFixed && currentRound >= sessionLimit) {
         nextBtn.textContent = 'View Results →';
