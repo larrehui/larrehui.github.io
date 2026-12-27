@@ -449,10 +449,9 @@
     <div class="setup-grid">
       <div class="field">
         <span class="field-label">Places to Guess</span>
-        <div class="seg-group" id="modeGroup">
-          <button type="button" class="seg-btn active" data-val="both">Both</button>
-          <button type="button" class="seg-btn" data-val="country">Countries</button>
-          <button type="button" class="seg-btn" data-val="city">Cities</button>
+        <div class="seg-group" id="placeTypeToggles">
+          <label class="cat-toggle" style="flex:1; min-height:44px;"><span>Countries</span><input type="checkbox" value="country" checked /></label>
+          <label class="cat-toggle" style="flex:1; min-height:44px;"><span>Cities</span><input type="checkbox" value="city" checked /></label>
         </div>
       </div>
 
@@ -1526,7 +1525,7 @@
     const EXTRA_CLUE_COST = 5;
     const WRONG_GUESS_COST = 10;
 
-    let selectedMode = 'both';
+    let enabledTypes = ['country', 'city'];
     let selectedDiff = 'easy';
     let maxCluesPerStage = 3;
     let pointsGoal = 100;
@@ -1585,7 +1584,6 @@
       });
     }
 
-    setupSegmented(document.getElementById('modeGroup'), val => { selectedMode = val; });
     setupSegmented(document.getElementById('diffGroup'), val => { selectedDiff = val; });
 
     function shuffle(arr) {
@@ -1639,6 +1637,15 @@
     }
 
     function startNewGame() {
+      const checkedTypes = Array.from(
+        document.querySelectorAll('#placeTypeToggles input:checked')
+      ).map(i => i.value);
+
+      if (checkedTypes.length === 0) {
+        setupError.textContent = 'Please select Countries, Cities, or both.';
+        return;
+      }
+
       const checked = Array.from(
         document.querySelectorAll('#categoryToggles input:checked')
       ).map(i => i.value);
@@ -1649,6 +1656,7 @@
       }
 
       setupError.textContent = '';
+      enabledTypes = checkedTypes;
       enabledCategories = checked;
 
       const parsedClues = parseInt(maxCluesInput.value, 10);
@@ -1682,7 +1690,7 @@
       feedbackText.className = 'feedback';
       nextStageBtn.style.display = 'none';
 
-      let pool = PLACES.filter(p => selectedMode === 'both' || p.type === selectedMode);
+      let pool = PLACES.filter(p => enabledTypes.includes(p.type));
       const unused = pool.filter(p => !usedPlaces.has(p.name));
       if (unused.length > 0) {
         pool = unused;
@@ -1702,7 +1710,7 @@
 
       // Build 4 non-conflicting choices (never share the same country as target or each other)
       const distractorPool = PLACES.filter(p => {
-        if (selectedMode !== 'both' && p.type !== selectedMode) return false;
+        if (!enabledTypes.includes(p.type)) return false;
         return p.country !== currentPlace.country;
       });
 
